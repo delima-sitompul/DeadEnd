@@ -164,7 +164,7 @@ scripts/eval.mjs              accuracy evaluation (npm run eval)
 
 ## Built with
 
-Next.js 16, React 19, TypeScript, Tailwind CSS 4, Google Gemini API (`@google/genai`), zod, Web Speech API, pdf-lib (sample PDF only), Vitest. Fonts: Bricolage Grotesque, Public Sans, Source Serif 4 (Google Fonts). Started from `create-next-app`.
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, Google Gemini API (`@google/genai`), zod, Web Speech API, pdf-lib (sample PDF only), Vitest. Fonts: Plus Jakarta Sans, Literata (Google Fonts). Started from `create-next-app`.
 
 ## How I used AI coding assistants
 

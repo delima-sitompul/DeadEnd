@@ -22,9 +22,9 @@
   --color-risk: #b8123f;
   --color-ok: #0a6b52;
   --color-warn: #8a4b00;
-  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-doc: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-doc: "Literata", Georgia, "Times New Roman", serif;
 }
 
 html {
