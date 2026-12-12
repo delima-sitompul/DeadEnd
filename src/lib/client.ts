@@ -9,7 +9,13 @@ export class RequestError extends Error {
   }
 }
 
-async function post<T>(url: string, body: BodyInit, json = true): Promise<T & { simulated?: boolean }> {
+let retryListener: ((seconds: number) => void) | null = null;
+/** Lets the page show "trying again in N seconds" while a busy request waits. */
+export function onRetry(fn: ((seconds: number) => void) | null) {
+  retryListener = fn;
+}
+
+async function post<T>(url: string, body: BodyInit, json = true, attempt = 0): Promise<T & { simulated?: boolean }> {
   let res: Response;
   try {
     res = await fetch(url, {
@@ -22,7 +28,17 @@ async function post<T>(url: string, body: BodyInit, json = true): Promise<T & { 
   }
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    const e = data as ApiError | null;
+    const e = data as (ApiError & { retry_after?: number | null }) | null;
+    // The free AI tier allows a few requests per minute: wait once and try again before giving up.
+    if (res.status === 429 && attempt === 0) {
+      const wait = Math.min(Math.max(Number(e?.retry_after) || 20, 5), 40);
+      for (let s = wait; s > 0; s--) {
+        retryListener?.(s);
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      retryListener?.(0);
+      return post<T>(url, body, json, attempt + 1);
+    }
     if (res.status === 413) throw new RequestError("file_size", e?.message ?? "File too large.");
     throw new RequestError(e?.error ?? "server", e?.message ?? `The server answered ${res.status}.`);
   }
@@ -37,6 +53,9 @@ export async function readFile(file: Blob, name: string, firstPage: number): Pro
   form.append("firstPage", String(firstPage));
   return post<ReadResponse>("/api/read", form, false);
 }
+
+export const readLink = (url: string) =>
+  post<ReadResponse & { source?: string }>("/api/link", JSON.stringify({ url }));
 
 export const explain = (pages: Page[], lang: Lang) =>
   post<Explained>("/api/explain", JSON.stringify({ pages, lang }));

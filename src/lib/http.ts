@@ -22,7 +22,12 @@ export function fail(code: string, message: string, status = 400) {
 }
 
 export function handleError(e: unknown) {
-  if (e instanceof AiError) return fail(e.code, e.message, STATUS[e.code]);
+  if (e instanceof AiError) {
+    return Response.json(
+      { error: e.code, message: e.message, retry_after: e.retryAfter ?? null },
+      { status: STATUS[e.code], headers: e.retryAfter ? { "retry-after": String(e.retryAfter) } : undefined },
+    );
+  }
   console.error("Unexpected error", e instanceof Error ? e.message : e);
   return fail("server", "Something went wrong on the server. Try again.", 500);
 }

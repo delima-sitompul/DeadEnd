@@ -162,6 +162,18 @@ export function checkExplained(raw: ExplainResult, pages: Page[], lang: Lang): E
 
   const risks = raw.risks.map((r) => ({ ...r, ...check(r.quote, r.page, pages) })).filter(keep);
 
+  const file_rules = (raw.file_rules ?? [])
+    .map((f) => {
+      const c = check(f.quote, f.page, pages);
+      const formats = f.formats
+        .map((x) => x.toLowerCase().replace(/^\./, "").trim())
+        .filter((x) => x && formatInQuote(x, c.quote));
+      const max_kb = f.max_kb !== null && sizeInQuote(f.max_kb, c.quote) ? f.max_kb : null;
+      return { ...f, ...c, formats: [...new Set(formats)], max_kb };
+    })
+    .filter(keep)
+    .filter((f) => f.formats.length > 0 || f.max_kb !== null || f.other);
+
   return {
     lang,
     doc_title: raw.doc_title,
@@ -171,14 +183,66 @@ export function checkExplained(raw: ExplainResult, pages: Page[], lang: Lang): E
     key_facts,
     checklist,
     risks,
+    file_rules,
     ask_a_professional: raw.ask_a_professional,
     dropped,
   };
 }
 
+const FORMAT_ALIASES: Record<string, string[]> = {
+  jpg: ["jpg", "jpeg"],
+  jpeg: ["jpg", "jpeg"],
+  doc: ["doc", "word"],
+  docx: ["docx", "word"],
+};
+
+/** A file type is kept only if the quote names it (JPG, .pdf, "Word"...). */
+export function formatInQuote(format: string, quote: string): boolean {
+  const q = quote.toLowerCase();
+  return (FORMAT_ALIASES[format] ?? [format]).some((f) => new RegExp(`(^|[^a-z])\\.?${f}([^a-z]|$)`).test(q));
+}
+
+/** A size limit is kept only if its number appears in the quote, in KB or in MB. */
+export function sizeInQuote(maxKb: number, quote: string): boolean {
+  if (!Number.isFinite(maxKb) || maxKb <= 0) return false;
+  const nums = (quote.replace(/(\d),(\d)/g, "$1.$2").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+  const mb = /\bmb\b|megabyte/i.test(quote);
+  const kb = /\bkb\b|kilobyte/i.test(quote);
+  return nums.some(
+    (n) => (kb && Math.abs(n - maxKb) < 1) || (mb && (Math.abs(n * 1024 - maxKb) < 2 || Math.abs(n * 1000 - maxKb) < 2)),
+  );
+}
+
+export type FileCheck = { ok: boolean; problems: string[] };
+
+/** Checks a reader's own file against a rule, in the browser: type and size only. */
+export function checkFileAgainstRule(file: { name: string; size: number }, rule: { formats: string[]; max_kb: number | null }): FileCheck {
+  const problems: string[] = [];
+  const ext = (file.name.split(".").pop() ?? "").toLowerCase();
+  if (rule.formats.length) {
+    const allowed = rule.formats.flatMap((f) => FORMAT_ALIASES[f] ?? [f]);
+    if (!allowed.includes(ext)) problems.push(`This is a .${ext || "?"} file. The document asks for ${rule.formats.map((f) => f.toUpperCase()).join(" or ")}.`);
+  }
+  if (rule.max_kb !== null) {
+    const kb = file.size / 1024;
+    if (kb > rule.max_kb) problems.push(`This file is ${formatKb(kb)}. The limit is ${formatKb(rule.max_kb)}, so it is ${formatKb(kb - rule.max_kb)} too big.`);
+  }
+  return { ok: problems.length === 0, problems };
+}
+
+export function formatKb(kb: number): string {
+  return kb >= 1024 ? `${(kb / 1024).toFixed(1).replace(/\.0$/, "")} MB` : `${Math.round(kb)} KB`;
+}
+
 export const NOT_IN_DOC: Record<Lang, string> = {
   en: "The document doesn't say. Ask the office that issued it if you need to know.",
   id: "Dokumen ini tidak menyebutkannya. Tanyakan ke pihak yang menerbitkan dokumen jika kamu perlu tahu.",
+  hi: "दस्तावेज़ में इसके बारे में कुछ नहीं लिखा है। ज़रूरत हो तो दस्तावेज़ जारी करने वाले कार्यालय से पूछें।",
+  es: "El documento no lo dice. Si necesitas saberlo, pregunta a la oficina que lo emitió.",
+  fr: "Le document ne le dit pas. Si vous avez besoin de le savoir, demandez au bureau qui l'a publié.",
+  pt: "O documento não diz isso. Se precisar saber, pergunte ao escritório que o emitiu.",
+  ar: "لا يذكر المستند ذلك. إذا كنت بحاجة إلى معرفته، فاسأل الجهة التي أصدرته.",
+  zh: "文件中没有说明。如需了解，请询问发布该文件的机构。",
 };
 
 /** A chat answer is shown only if at least one of its quotes is really in the document. */

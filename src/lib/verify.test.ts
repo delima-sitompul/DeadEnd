@@ -137,3 +137,36 @@ describe("prompt injection inside a document", () => {
     expect(invented.found).toBe(false);
   });
 });
+
+describe("file rules", () => {
+  it("keeps only the types and sizes that the quote states", async () => {
+    const { checkExplained } = await import("./verify");
+    const raw = mockExplain("en");
+    raw.file_rules = [
+      { document: "Photo", formats: ["jpg", "png"], max_kb: 500, other: null, quote: "Pas foto berwarna ukuran 4x6 dalam format JPG, paling besar 500 KB.", page: 2 },
+      { document: "Transcript", formats: ["pdf"], max_kb: 2048, other: null, quote: "Transkrip nilai terakhir yang telah dilegalisasi, dalam format PDF.", page: 2 },
+    ];
+    const out = checkExplained(raw, pages, "en");
+    expect(out.file_rules[0].formats).toEqual(["jpg"]); // PNG is not in the quote
+    expect(out.file_rules[0].max_kb).toBe(500);
+    expect(out.file_rules[1].formats).toEqual(["pdf"]);
+    expect(out.file_rules[1].max_kb).toBeNull(); // 2 MB is not in the quote
+  });
+
+  it("checks a reader's file type and size", async () => {
+    const { checkFileAgainstRule } = await import("./verify");
+    const rule = { formats: ["jpg"], max_kb: 500 };
+    expect(checkFileAgainstRule({ name: "me.JPEG", size: 300 * 1024 }, rule).ok).toBe(true);
+    const bad = checkFileAgainstRule({ name: "me.png", size: 1800 * 1024 }, rule);
+    expect(bad.ok).toBe(false);
+    expect(bad.problems).toHaveLength(2);
+    expect(bad.problems[1]).toContain("1.8 MB");
+  });
+
+  it("reads sizes written in MB", async () => {
+    const { sizeInQuote } = await import("./verify");
+    expect(sizeInQuote(2048, "maximum file size 2 MB")).toBe(true);
+    expect(sizeInQuote(1024, "ukuran maksimal 1,5 MB")).toBe(false);
+    expect(sizeInQuote(1536, "ukuran maksimal 1,5 MB")).toBe(true);
+  });
+});

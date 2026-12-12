@@ -2,7 +2,13 @@ import { z } from "zod";
 
 export const LANGUAGES = {
   en: { label: "English", speech: "en-US", promptName: "English" },
+  hi: { label: "हिन्दी (Hindi)", speech: "hi-IN", promptName: "Hindi" },
+  es: { label: "Español (Spanish)", speech: "es-ES", promptName: "Spanish" },
+  fr: { label: "Français (French)", speech: "fr-FR", promptName: "French" },
   id: { label: "Bahasa Indonesia", speech: "id-ID", promptName: "Indonesian (Bahasa Indonesia)" },
+  pt: { label: "Português (Portuguese)", speech: "pt-BR", promptName: "Portuguese" },
+  ar: { label: "العربية (Arabic)", speech: "ar-SA", promptName: "Arabic" },
+  zh: { label: "中文 (Chinese)", speech: "zh-CN", promptName: "Simplified Chinese" },
 } as const;
 
 export type Lang = keyof typeof LANGUAGES;
@@ -96,6 +102,25 @@ export const ExplainResultSchema = z.object({
       }),
     )
     .describe("Terms that are unusual, one-sided or risky for the reader"),
+  file_rules: z
+    .array(
+      z.object({
+        document: z.string().describe("The file the reader must submit, e.g. 'Passport photo', in the reader's language"),
+        formats: z
+          .array(z.string())
+          .describe("Allowed file types as lowercase extensions exactly as the document names them, e.g. ['jpg'] or ['pdf']; empty if not stated"),
+        max_kb: z
+          .number()
+          .nullable()
+          .describe("Largest allowed size in kilobytes if the document states one (2 MB = 2048); otherwise null"),
+        other: z
+          .string()
+          .nullable()
+          .describe("Other conditions on this file that software cannot check (size in cm, signed, legalised, word count), in the reader's language; otherwise null"),
+        ...quoteFields,
+      }),
+    )
+    .describe("Rules for each file the reader must upload or submit, only when the document states a format, a size or another condition"),
   ask_a_professional: z
     .string()
     .describe("One or two sentences on when the reader should ask the issuing office or a professional, in the reader's language"),
@@ -128,6 +153,7 @@ export type Fact = Checked & {
 };
 export type Step = Checked & { task: string; due: string | null };
 export type Risk = Checked & { title: string; why: string; level: "high" | "medium" };
+export type FileRule = Checked & { document: string; formats: string[]; max_kb: number | null; other: string | null };
 
 export type Explained = {
   lang: Lang;
@@ -138,6 +164,7 @@ export type Explained = {
   key_facts: Fact[];
   checklist: Step[];
   risks: Risk[];
+  file_rules: FileRule[];
   ask_a_professional: string;
   dropped: number;
 };

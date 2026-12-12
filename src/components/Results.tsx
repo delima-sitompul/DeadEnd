@@ -1,12 +1,37 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { RequestError, ask, downloadIcs, formatAmount, formatDate, googleCalendarUrl } from "@/lib/client";
+import {
+  RequestError,
+  ask,
+  downloadIcs,
+  formatAmount,
+  formatDate,
+  googleCalendarUrl,
+} from "@/lib/client";
+import { checkFileAgainstRule, formatKb, type FileCheck } from "@/lib/verify";
 import { errorText, type Dict } from "@/lib/i18n";
-import { LANGUAGES, type ChatAnswer, type Checked, type Explained, type Fact, type Lang, type Page, type Span } from "@/lib/schema";
+import {
+  LANGUAGES,
+  type ChatAnswer,
+  type Checked,
+  type Explained,
+  type Fact,
+  type FileRule,
+  type Lang,
+  type Page,
+  type Span,
+} from "@/lib/schema";
 import DocView from "./DocView";
 
-type Tone = "plain" | "deadline" | "amount" | "obligation" | "consequence" | "step" | "risk";
+type Tone =
+  | "plain"
+  | "deadline"
+  | "amount"
+  | "obligation"
+  | "consequence"
+  | "step"
+  | "risk";
 type Show = (c: Checked, tone?: Tone) => void;
 const TONE_BG: Record<Tone, string> = {
   plain: "bg-plum",
@@ -23,6 +48,8 @@ type Props = {
   lang: Lang;
   pages: Page[];
   explained: Explained;
+  source: string;
+  retryIn: number;
   switching: boolean;
   done: string[];
   setDone: (d: string[]) => void;
@@ -30,13 +57,30 @@ type Props = {
   setChat: (c: { q: string; a: ChatAnswer }[]) => void;
 };
 
-export default function Results({ t, lang, pages, explained, switching, done, setDone, chat, setChat }: Props) {
+export default function Results({
+  t,
+  lang,
+  pages,
+  explained,
+  source,
+  retryIn,
+  switching,
+  done,
+  setDone,
+  chat,
+  setChat,
+}: Props) {
   const [active, setActive] = useState<Span | null>(null);
   const [tone, setTone] = useState<Tone>("plain");
   const ex = explained;
 
   const spans = useMemo(() => {
-    const all: (Checked | undefined)[] = [...ex.key_facts, ...ex.checklist, ...ex.risks, ...chat.flatMap((c) => c.a.quotes)];
+    const all: (Checked | undefined)[] = [
+      ...ex.key_facts,
+      ...ex.checklist,
+      ...ex.risks,
+      ...chat.flatMap((c) => c.a.quotes),
+    ];
     return all.flatMap((c) => (c?.span ? [c.span] : []));
   }, [ex, chat]);
 
@@ -50,6 +94,7 @@ export default function Results({ t, lang, pages, explained, switching, done, se
     ["summary", t.summary],
     ["facts", t.keyFacts],
     ["steps", t.checklist],
+    ["files", t.filesTitle],
     ["risks", t.risks],
     ["ask", t.ask],
   ] as const;
@@ -75,18 +120,47 @@ export default function Results({ t, lang, pages, explained, switching, done, se
         </div>
       </aside>
 
-      <main className={`order-1 min-w-0 lg:order-2 ${switching ? "opacity-50" : ""}`} aria-busy={switching}>
+      <main
+        dir={lang === "ar" ? "rtl" : "ltr"}
+        className={`order-1 min-w-0 lg:order-2 ${switching ? "opacity-50" : ""}`}
+        aria-busy={switching}
+      >
         {switching && (
-          <p role="status" className="mb-4 rounded-lg bg-marker px-4 py-3 font-semibold">
-            {t.langSwitching}
+          <p
+            role="status"
+            className="mb-4 rounded-lg bg-marker px-4 py-3 font-semibold"
+          >
+            {retryIn > 0 ? t.retrying(retryIn) : t.langSwitching}
           </p>
         )}
         <p className="text-sm font-semibold text-mute">{ex.doc_kind}</p>
-        <h1 className="mt-1 font-display text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl">{ex.doc_title}</h1>
+        <h1 className="mt-1 font-display text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl">
+          {ex.doc_title}
+        </h1>
+        {source && (
+          <p className="mt-2 truncate text-sm text-mute" dir="ltr">
+            {t.sourceLink}{" "}
+            <a
+              href={source}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-violet underline"
+            >
+              {source}
+            </a>
+          </p>
+        )}
 
-        <nav aria-label="Sections" className="sticky top-0 z-10 -mx-1 mt-5 flex gap-2 overflow-x-auto bg-paper/95 px-1 py-3 backdrop-blur">
+        <nav
+          aria-label="Sections"
+          className="sticky top-0 z-10 -mx-1 mt-5 flex gap-2 overflow-x-auto bg-paper/95 px-1 py-3 backdrop-blur"
+        >
           {sections.map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="shrink-0 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold hover:border-violet">
+            <a
+              key={id}
+              href={`#${id}`}
+              className="shrink-0 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold hover:border-violet"
+            >
               {label}
             </a>
           ))}
@@ -98,9 +172,24 @@ export default function Results({ t, lang, pages, explained, switching, done, se
 
         <Summary t={t} lang={lang} ex={ex} />
         <Facts t={t} lang={lang} ex={ex} show={show} />
-        <Steps t={t} lang={lang} ex={ex} show={show} done={done} setDone={setDone} />
+        <Steps
+          t={t}
+          lang={lang}
+          ex={ex}
+          show={show}
+          done={done}
+          setDone={setDone}
+        />
+        <Files t={t} ex={ex} show={show} />
         <Risks t={t} ex={ex} show={show} />
-        <Ask t={t} lang={lang} pages={pages} chat={chat} setChat={setChat} show={show} />
+        <Ask
+          t={t}
+          lang={lang}
+          pages={pages}
+          chat={chat}
+          setChat={setChat}
+          show={show}
+        />
 
         <section className="mt-10 rounded-2xl bg-duty p-6">
           <h2 className="font-display text-xl font-extrabold">{t.askPro}</h2>
@@ -115,16 +204,37 @@ export default function Results({ t, lang, pages, explained, switching, done, se
   );
 }
 
-function H2({ id, children, extra }: { id: string; children: React.ReactNode; extra?: React.ReactNode }) {
+function H2({
+  id,
+  children,
+  extra,
+}: {
+  id: string;
+  children: React.ReactNode;
+  extra?: React.ReactNode;
+}) {
   return (
-    <div className="mt-12 mb-4 flex scroll-mt-20 flex-wrap items-end justify-between gap-3" id={id}>
-      <h2 className="font-display text-3xl font-extrabold tracking-tight">{children}</h2>
+    <div
+      className="mt-12 mb-4 flex scroll-mt-20 flex-wrap items-end justify-between gap-3"
+      id={id}
+    >
+      <h2 className="font-display text-3xl font-extrabold tracking-tight">
+        {children}
+      </h2>
       {extra}
     </div>
   );
 }
 
-function QuoteButton({ c, t, onShow }: { c: Checked; t: Dict; onShow: () => void }) {
+function QuoteButton({
+  c,
+  t,
+  onShow,
+}: {
+  c: Checked;
+  t: Dict;
+  onShow: () => void;
+}) {
   return (
     <button
       type="button"
@@ -132,7 +242,12 @@ function QuoteButton({ c, t, onShow }: { c: Checked; t: Dict; onShow: () => void
       title={t.showInDoc}
       className="group mt-3 block w-full rounded-md border-l-4 border-marker bg-paper/70 px-3 py-2 text-left hover:bg-marker/30"
     >
-      <span className="block font-doc text-[15px] leading-6 text-ink">“{c.quote}”</span>
+      <span
+        dir="auto"
+        className="block font-doc text-[15px] leading-6 text-ink"
+      >
+        “{c.quote}”
+      </span>
       <span className="mt-1 block text-xs font-semibold text-mute group-hover:text-ink">
         {t.pageShort} {c.page} · {t.showInDoc}
       </span>
@@ -159,7 +274,9 @@ function Summary({ t, lang, ex }: { t: Dict; lang: Lang; ex: Explained }) {
     }
     const u = new SpeechSynthesisUtterance(lines.join(" "));
     u.lang = LANGUAGES[lang].speech;
-    const voice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang));
+    const voice = synth
+      .getVoices()
+      .find((v) => v.lang.toLowerCase().startsWith(lang));
     if (voice) u.voice = voice;
     u.rate = simple ? 0.85 : 0.95;
     u.onend = u.onerror = () => setSpeaking(false);
@@ -196,7 +313,9 @@ function Summary({ t, lang, ex }: { t: Dict; lang: Lang; ex: Explained }) {
       >
         {t.summary}
       </H2>
-      <div className={`rounded-2xl bg-white p-6 ${simple ? "text-2xl leading-relaxed" : "text-lg leading-relaxed"}`}>
+      <div
+        className={`rounded-2xl bg-white p-6 ${simple ? "text-2xl leading-relaxed" : "text-lg leading-relaxed"}`}
+      >
         {lines.map((l, i) => (
           <p key={i} className={i ? "mt-3" : ""}>
             {l}
@@ -209,14 +328,28 @@ function Summary({ t, lang, ex }: { t: Dict; lang: Lang; ex: Explained }) {
 
 /* ---------- key facts ---------- */
 
-const GROUPS: { kind: Fact["kind"]; bg: string; key: "deadlines" | "amounts" | "obligations" | "consequences" }[] = [
+const GROUPS: {
+  kind: Fact["kind"];
+  bg: string;
+  key: "deadlines" | "amounts" | "obligations" | "consequences";
+}[] = [
   { kind: "deadline", bg: "bg-tangerine", key: "deadlines" },
   { kind: "amount", bg: "bg-mint", key: "amounts" },
   { kind: "obligation", bg: "bg-sky", key: "obligations" },
   { kind: "consequence", bg: "bg-pink", key: "consequences" },
 ];
 
-function Facts({ t, lang, ex, show }: { t: Dict; lang: Lang; ex: Explained; show: Show }) {
+function Facts({
+  t,
+  lang,
+  ex,
+  show,
+}: {
+  t: Dict;
+  lang: Lang;
+  ex: Explained;
+  show: Show;
+}) {
   return (
     <section aria-labelledby="facts">
       <H2 id="facts">{t.keyFacts}</H2>
@@ -225,18 +358,35 @@ function Facts({ t, lang, ex, show }: { t: Dict; lang: Lang; ex: Explained; show
           const items = ex.key_facts.filter((f) => f.kind === g.kind);
           return (
             <div key={g.kind} className={`rounded-2xl ${g.bg} p-5`}>
-              <h3 className="font-display text-xl font-extrabold">{t[g.key]}</h3>
-              {items.length === 0 && <p className="mt-2 font-semibold">{t.noneFound}</p>}
+              <h3 className="font-display text-xl font-extrabold">
+                {t[g.key]}
+              </h3>
+              {items.length === 0 && (
+                <p className="mt-2 font-semibold">{t.noneFound}</p>
+              )}
               <ul className="mt-3 space-y-3">
                 {items.map((f, i) => (
                   <li key={i} className="rounded-xl bg-white p-4">
                     <p className="text-sm font-semibold text-mute">{f.label}</p>
-                    {f.date && <p className="mt-1 font-display text-2xl font-extrabold">{formatDate(f.date, lang)}</p>}
+                    {f.date && (
+                      <p className="mt-1 font-display text-2xl font-extrabold">
+                        {formatDate(f.date, lang)}
+                      </p>
+                    )}
                     {f.amount !== null && (
-                      <p className="mt-1 font-display text-2xl font-extrabold">{formatAmount(f.amount, f.currency, lang)}</p>
+                      <p className="mt-1 font-display text-2xl font-extrabold">
+                        {formatAmount(f.amount, f.currency, lang)}
+                      </p>
                     )}
                     <p className="mt-1 leading-relaxed">{f.value}</p>
-                    {f.date && <CalendarLinks t={t} title={`${f.label}: ${ex.doc_title}`} iso={f.date} details={f.value} />}
+                    {f.date && (
+                      <CalendarLinks
+                        t={t}
+                        title={`${f.label}: ${ex.doc_title}`}
+                        iso={f.date}
+                        details={f.value}
+                      />
+                    )}
                     <QuoteButton c={f} t={t} onShow={() => show(f, f.kind)} />
                   </li>
                 ))}
@@ -249,7 +399,17 @@ function Facts({ t, lang, ex, show }: { t: Dict; lang: Lang; ex: Explained; show
   );
 }
 
-function CalendarLinks({ t, title, iso, details }: { t: Dict; title: string; iso: string; details: string }) {
+function CalendarLinks({
+  t,
+  title,
+  iso,
+  details,
+}: {
+  t: Dict;
+  title: string;
+  iso: string;
+  details: string;
+}) {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
       <a
@@ -307,20 +467,36 @@ function Steps({
           const k = keyOf(i);
           const on = done.includes(k);
           return (
-            <li key={k} className={`rounded-xl border-2 bg-white p-4 ${on ? "border-ok/40" : "border-transparent"}`}>
+            <li
+              key={k}
+              className={`rounded-xl border-2 bg-white p-4 ${on ? "border-ok/40" : "border-transparent"}`}
+            >
               <label className="flex cursor-pointer items-start gap-3">
                 <input
                   type="checkbox"
                   checked={on}
-                  onChange={() => setDone(on ? done.filter((d) => d !== k) : [...done, k])}
+                  onChange={() =>
+                    setDone(on ? done.filter((d) => d !== k) : [...done, k])
+                  }
                   className="mt-1 size-6 shrink-0 accent-ok"
                 />
-                <span className={`text-lg leading-snug ${on ? "text-mute line-through" : ""}`}>{s.task}</span>
+                <span
+                  className={`text-lg leading-snug ${on ? "text-mute line-through" : ""}`}
+                >
+                  {s.task}
+                </span>
               </label>
               {s.due && (
                 <div className="mt-2 pl-9">
-                  <span className="rounded-md bg-deadline px-2 py-1 text-sm font-semibold">{formatDate(s.due, lang)}</span>
-                  <CalendarLinks t={t} title={s.task} iso={s.due} details={ex.doc_title} />
+                  <span className="rounded-md bg-deadline px-2 py-1 text-sm font-semibold">
+                    {formatDate(s.due, lang)}
+                  </span>
+                  <CalendarLinks
+                    t={t}
+                    title={s.task}
+                    iso={s.due}
+                    details={ex.doc_title}
+                  />
                 </div>
               )}
               <div className="pl-9">
@@ -334,25 +510,151 @@ function Steps({
   );
 }
 
+/* ---------- the reader's own files, checked in the browser ---------- */
+
+function Files({ t, ex, show }: { t: Dict; ex: Explained; show: Show }) {
+  const rules = ex.file_rules ?? [];
+  return (
+    <section aria-labelledby="files">
+      <H2 id="files">{t.filesTitle}</H2>
+      <p className="mb-4 max-w-2xl leading-relaxed text-mute">{t.filesIntro}</p>
+      {rules.length === 0 && (
+        <p className="rounded-xl bg-white p-5 text-mute">{t.noFileRules}</p>
+      )}
+      <ul className="grid gap-4 xl:grid-cols-2">
+        {rules.map((r, i) => (
+          <FileRuleCard key={i} rule={r} t={t} onShow={() => show(r, "step")} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function FileRuleCard({
+  rule,
+  t,
+  onShow,
+}: {
+  rule: FileRule;
+  t: Dict;
+  onShow: () => void;
+}) {
+  const [result, setResult] = useState<{
+    name: string;
+    size: number;
+    check: FileCheck;
+  } | null>(null);
+  const checkable = rule.formats.length > 0 || rule.max_kb !== null;
+  const id = `rule-${rule.page}-${rule.span?.start ?? rule.document.length}`;
+  return (
+    <li className="flex flex-col rounded-2xl border-2 border-line bg-white p-5">
+      <h3 className="font-display text-xl font-extrabold">{rule.document}</h3>
+      <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        {rule.formats.length > 0 && (
+          <>
+            <dt className="text-mute">{t.allowedTypes}</dt>
+            <dd className="font-semibold">
+              {rule.formats.map((f) => f.toUpperCase()).join(", ")}
+            </dd>
+          </>
+        )}
+        {rule.max_kb !== null && (
+          <>
+            <dt className="text-mute">{t.largestSize}</dt>
+            <dd className="font-semibold">{formatKb(rule.max_kb)}</dd>
+          </>
+        )}
+      </dl>
+      {rule.other && (
+        <p className="mt-3 rounded-lg bg-deadline px-3 py-2 text-sm">
+          <span className="font-bold text-warn">{t.checkYourself}:</span>{" "}
+          {rule.other}
+        </p>
+      )}
+
+      {checkable && (
+        <div className="mt-4">
+          <input
+            id={id}
+            type="file"
+            className="sr-only"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f)
+                setResult({
+                  name: f.name,
+                  size: f.size,
+                  check: checkFileAgainstRule(f, rule),
+                });
+              e.target.value = "";
+            }}
+          />
+          <label
+            htmlFor={id}
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border-2 border-violet px-4 text-sm font-semibold text-violet hover:bg-duty"
+          >
+            {result ? t.checkAnother : t.chooseToCheck}
+          </label>
+          {result && (
+            <div
+              role="status"
+              className={`mt-3 rounded-lg border-2 p-3 ${result.check.ok ? "border-ok/40 bg-money" : "border-risk bg-cons"}`}
+            >
+              <p className="text-sm">
+                <span
+                  className={`mr-2 rounded px-2 py-0.5 text-xs font-bold text-white ${result.check.ok ? "bg-ok" : "bg-risk"}`}
+                >
+                  {result.check.ok ? t.passes : t.problem}
+                </span>
+                <span className="font-semibold">{result.name}</span> (
+                {formatKb(result.size / 1024)})
+              </p>
+              {result.check.problems.map((p) => (
+                <p key={p} className="mt-1 text-sm">
+                  {p}
+                </p>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="mt-auto">
+        <QuoteButton c={rule} t={t} onShow={onShow} />
+      </div>
+    </li>
+  );
+}
+
 /* ---------- risky terms ---------- */
 
 function Risks({ t, ex, show }: { t: Dict; ex: Explained; show: Show }) {
-  const sorted = [...ex.risks].sort((a, b) => (a.level === b.level ? 0 : a.level === "high" ? -1 : 1));
+  const sorted = [...ex.risks].sort((a, b) =>
+    a.level === b.level ? 0 : a.level === "high" ? -1 : 1,
+  );
   return (
     <section aria-labelledby="risks">
       <H2 id="risks">{t.risks}</H2>
-      {sorted.length === 0 && <p className="rounded-xl bg-white p-5 text-mute">{t.noneFound}</p>}
+      {sorted.length === 0 && (
+        <p className="rounded-xl bg-white p-5 text-mute">{t.noneFound}</p>
+      )}
       <ul className="space-y-4">
         {sorted.map((r, i) => (
-          <li key={i} className={`rounded-2xl border-2 bg-white p-5 ${r.level === "high" ? "border-risk" : "border-warn/40"}`}>
+          <li
+            key={i}
+            className={`rounded-2xl border-2 bg-white p-5 ${r.level === "high" ? "border-risk" : "border-warn/40"}`}
+          >
             <span
               className={`inline-block rounded-md px-2 py-1 text-xs font-bold ${
-                r.level === "high" ? "bg-risk text-white" : "bg-deadline text-warn"
+                r.level === "high"
+                  ? "bg-risk text-white"
+                  : "bg-deadline text-warn"
               }`}
             >
               {r.level === "high" ? t.highRisk : t.mediumRisk}
             </span>
-            <h3 className="mt-2 font-display text-2xl font-extrabold">{r.title}</h3>
+            <h3 className="mt-2 font-display text-2xl font-extrabold">
+              {r.title}
+            </h3>
             <p className="mt-1 text-lg leading-relaxed">{r.why}</p>
             <QuoteButton c={r} t={t} onShow={() => show(r, "risk")} />
           </li>
@@ -393,7 +695,11 @@ function Ask({
       setChat([...chat, { q: text, a }]);
       setQ("");
     } catch (e) {
-      setErr(e instanceof RequestError ? errorText(e.code, e.message, t) : t.errorTitle);
+      setErr(
+        e instanceof RequestError
+          ? errorText(e.code, e.message, t)
+          : t.errorTitle,
+      );
     } finally {
       setBusy(false);
     }
@@ -406,12 +712,25 @@ function Ask({
         <ol className="space-y-5" aria-live="polite">
           {chat.map((c, i) => (
             <li key={i}>
-              <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-violet px-4 py-2 text-white">{c.q}</p>
-              <div className={`mt-2 max-w-[92%] rounded-2xl rounded-bl-sm p-4 ${c.a.found ? "bg-paper" : "bg-deadline"}`}>
-                {!c.a.found && <p className="mb-1 text-xs font-bold text-warn">{t.docDoesntSay}</p>}
+              <p className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-violet px-4 py-2 text-white">
+                {c.q}
+              </p>
+              <div
+                className={`mt-2 max-w-[92%] rounded-2xl rounded-bl-sm p-4 ${c.a.found ? "bg-paper" : "bg-deadline"}`}
+              >
+                {!c.a.found && (
+                  <p className="mb-1 text-xs font-bold text-warn">
+                    {t.docDoesntSay}
+                  </p>
+                )}
                 <p className="leading-relaxed">{c.a.answer}</p>
                 {c.a.quotes.map((qt, j) => (
-                  <QuoteButton key={j} c={qt} t={t} onShow={() => show(qt, "plain")} />
+                  <QuoteButton
+                    key={j}
+                    c={qt}
+                    t={t}
+                    onShow={() => show(qt, "plain")}
+                  />
                 ))}
               </div>
             </li>

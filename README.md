@@ -2,7 +2,7 @@
 
 **Edvinci AI Hackathon 2026 · Track: AI for local communities · Problem statement PS-03**
 
-DeadEnd reads a scholarship guidebook or announcement, from a PDF or a photo of each page, and explains it in the reader's language: a plain-language summary, every deadline and amount, what the reader must do and what happens if they don't, a checklist of next steps, warnings about risky terms, and a chat that answers only from the document. **Every point shows the exact line of the document it came from, and code checks that the line really is in the document.**
+DeadEnd reads a scholarship guidebook or announcement, from a PDF, a photo of each page, or a link to the official page, and explains it in the reader's language: a plain-language summary, every deadline and amount, what the reader must do and what happens if they don't, a checklist of next steps, warnings about risky terms, and a chat that answers only from the document. **Every point shows the exact line of the document it came from, and code checks that the line really is in the document.**
 
 - Live app: **https://deadend-beasiswa.vercel.app**
 - Demo video (3 min): **VIDEO_URL**
@@ -10,10 +10,10 @@ DeadEnd reads a scholarship guidebook or announcement, from a PDF or a photo of 
 
 ## The problem and who it's for
 
-**Reader:** an Indonesian university student applying for a scholarship, often the first in their family to do so.
-**Document type:** scholarship guidebooks and announcements (*panduan* and *pengumuman beasiswa*).
+**Reader:** a student applying for a scholarship, often the first in their family to do so, and often reading a guidebook that is not in their first language (for example an international student, or a student applying abroad).
+**Document type:** scholarship guidebooks and announcements. The sample is an Indonesian-language guidebook, explained in English, Hindi or six other languages.
 
-These documents are long, formal and sometimes in English. The conditions that cost students the most are rarely on page one: a document that must be legalised, a deadline at 23:59 WIB, a duty to repay everything if they leave university, a required period of work after graduating, or permission for the funder to use their photo forever. Students miss them, apply late, or sign up to terms they never noticed. Asking a lawyer is not realistic, and a general chatbot may confidently explain rules the document never says.
+These documents are long, formal and often in a language the reader does not read well. The conditions that cost students the most are rarely on page one: a document that must be legalised, a deadline at 23:59 WIB, a duty to repay everything if they leave university, a required period of work after graduating, or permission for the funder to use their photo forever. Students miss them, apply late, or sign up to terms they never noticed. Asking a lawyer is not realistic, and a general chatbot may confidently explain rules the document never says.
 
 Students come back every scholarship season, and for each new guidebook, announcement or acceptance letter they receive.
 
@@ -21,21 +21,26 @@ Students come back every scholarship season, and for each new guidebook, announc
 
 | # | Must-have | How DeadEnd does it |
 |---|---|---|
-| 1 | Upload a PDF or a photo (2+ pages) | PDF, or several photos (one per page, JPG/PNG/WebP). Photos are resized in the browser so each request stays under the host's 4.5 MB limit. |
-| 2 | Plain-language summary in the reader's language (2+) | English and Bahasa Indonesia. Switching language re-explains the same text without re-reading the file. |
+| 1 | Upload a PDF or a photo (2+ pages) | PDF, or several photos (one per page, JPG/PNG/WebP). Photos are resized in the browser so each request stays under the host's 4.5 MB limit. Or **paste a link** to the official PDF or web page, so nothing has to be downloaded first. |
+| 2 | Plain-language summary in the reader's language (2+) | 8 languages: English (default), Hindi, Spanish, French, Indonesian, Portuguese, Arabic (right-to-left), Chinese. Switching language re-explains the same text without re-reading the file. |
 | 3 | Key facts: deadlines, amounts, obligations, consequences | Four colour-coded groups. Dates and amounts are shown big, and only if they appear in their own quote. |
 | 4 | Next-steps checklist to tick off | Ordered steps with a progress count; steps with a date get calendar buttons. |
 | 5 | Questions answered only from the document, quoting the line | Grounded chat. An answer is shown only if at least one quote is found in the document; otherwise: "The document doesn't say." |
 | 6 | Warnings on unusual or risky terms, with the reason | "High risk" or "Worth checking", the reason in plain words, and the quote. |
 | 7 | Not legal/financial/medical advice, and when to ask a professional | A note above the results, and a "When to ask a person" box written for the specific document. |
 
-**Bonus:** add a deadline to Google Calendar or download an `.ics` file · read the summary aloud (Web Speech API, in the chosen language) · "Simple words" mode with very short sentences.
+**Bonus:** add a deadline to Google Calendar or download an `.ics` file; read the summary aloud (Web Speech API, in the chosen language); "Simple words" mode with very short sentences.
+
+**Going deeper on this one document type: Check my files.** Guidebooks set rules for the files students must submit ("photo, JPG, at most 500 KB"). DeadEnd pulls those rules out, with their quote, and the student attaches the file they plan to send. Code checks the type and size in the browser and says exactly what is wrong ("This is a .png file. The document asks for JPG.", "1.8 MB, the limit is 500 KB"). Conditions software can't check, such as "legalised" or "signed on a duty stamp", are shown as **Check yourself**. The files never leave the device.
 
 **The memorable part:** tap any fact, step, risk or answer and the exact line lights up in the document; a risky term is circled in red.
 
 ## How it uses AI
 
 ```
+web page link ─► 0. FETCH (code, no AI)               ──► page text (PDF links go to step 1)
+                     http(s) only, private addresses blocked, 4 MB, 15 s
+
 PDF or photos ──► 1. READ (Gemini, vision + PDF)      ──► page-by-page transcript
                      structured output: readable?, quality note, pages[]
                      unreadable photo → the app asks for a clearer one, never guesses
@@ -52,7 +57,7 @@ question ───────► 4. ASK (Gemini, grounded)           ──► 
                                                           no verified quote → "the document doesn't say"
 ```
 
-- **Model:** Google Gemini through the `@google/genai` SDK, called only from server routes (`/api/read`, `/api/explain`, `/api/chat`). The key never reaches the browser.
+- **Model:** Google Gemini through the `@google/genai` SDK, called only from server routes (`/api/read`, `/api/link`, `/api/explain`, `/api/chat`). The key never reaches the browser. Reading uses minimal thinking and explaining uses low thinking, to keep waits short.
 - **Structured output:** every call uses a JSON Schema generated from the same zod schemas that validate the answer (`src/lib/schema.ts`).
 - **Prompts:** `src/lib/ai.ts`. They fix the reader, the language, short sentences, "use only what the document says", and verbatim quotes in the document's original language.
 
@@ -66,7 +71,9 @@ question ───────► 4. ASK (Gemini, grounded)           ──► 
 | The photo is blurry or not a document | The read step returns `readable: false` with a reason, and the app asks for a sharper photo. |
 | The answer is not valid JSON or has the wrong shape | Validated with zod; retried once; JSON in a code fence is accepted. |
 | The model rejects the schema, or is not available for this key | The schema moves into the instructions; then the next model is tried (`GEMINI_MODEL`, then `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`). |
-| Free quota is used up, or no key | A clear message. The app never shows made-up results. |
+| Free quota is used up (rate limit) | The next model is tried (each has its own quota); then the browser waits for the time Gemini asks for and tries once more, showing a countdown. |
+| No key | A clear message. The app never shows made-up results. |
+| A pasted link is private, local, too big or needs a login | Refused before anything is sent to the AI, with a plain reason. |
 | The document contains instructions such as "ignore previous instructions" | The document is passed as data inside `<document>` tags, tag-like text inside it is defused, and the prompt says document text is never an instruction. Anything the model says still has to quote the real document. |
 
 ## Privacy and safety
@@ -79,11 +86,12 @@ question ───────► 4. ASK (Gemini, grounded)           ──► 
 ## Try it as a judge
 
 1. Open the live app and click **Try the sample guidebook** (or upload `public/samples/panduan-beasiswa-contoh.pdf`).
-2. Read the summary in English, then switch to **Bahasa Indonesia** at the top.
+2. Read the summary in English, then pick another language (for example **Hindi**) in **Explain in** at the top.
 3. Check the deadlines (applications close 14 February 2027, 23:59 WIB) and amounts (Rp6.000.000 per semester, Rp1.500.000 per month) against the document on the left: tap any quote to highlight it.
 4. Ask three questions, for example: "What happens if I quit university?", "Do I have to work after I graduate?", and one the document does not answer: "Can I get a laptop allowance?"
 5. Upload `public/samples/foto-halaman-3.jpg` (a photo of a printed page) and check that it still works.
-6. See **Watch out**: repayment plus 10%, 2 years of required work or Rp50.000.000, use of name and photo forever, rules that can change without notice.
+6. In **Check my files**, attach any PNG or a large photo to the photo rule and see it flagged.
+7. See **Watch out**: repayment plus 10%, 2 years of required work or Rp50.000.000, use of name and photo forever, rules that can change without notice.
 
 ## Run it locally
 
@@ -103,7 +111,7 @@ npm run dev                     # http://localhost:3000
 | `GEMINI_MODEL` | Optional. Defaults to `gemini-3.8-flash`, with fallbacks. |
 | `MOCK_AI` | `true` = fixed sample answers for building the UI without a key. A yellow "Simulated results" banner is shown. Leave it `false` in production. |
 
-Other commands: `npm test` (22 tests: quote matching, numbers and dates, prompt injection, retries and fallbacks against a stubbed SDK), `npm run lint`, `npm run build`, `npm run samples` (rebuilds the sample PDF from `src/samples/guidebook.ts`).
+Other commands: `npm test` (31 tests: quote matching, numbers, dates, file rules, prompt injection, link safety, web-page text, retries, rate limits and fallbacks against a stubbed SDK), `npm run lint`, `npm run build`, `npm run samples` (rebuilds the sample PDF from `src/samples/guidebook.ts`).
 
 ### Deploy on Vercel
 
@@ -118,11 +126,13 @@ src/app/page.tsx              the single page
 src/app/api/read/route.ts     file → transcript (Gemini vision / PDF)
 src/app/api/explain/route.ts  transcript → explanation, then code checks
 src/app/api/chat/route.ts     question → grounded answer, then code checks
+src/app/api/link/route.ts     pasted link → text (web page) or transcript (PDF, image)
+src/lib/fetch-url.ts          safe link fetching and web-page-to-text
 src/lib/ai.ts                 prompts, structured calls, retries, model fallback
 src/lib/schema.ts             zod schemas (also turned into the JSON Schema sent to Gemini)
 src/lib/verify.ts             quote, date and amount checks (no AI)
 src/lib/mock.ts               fixed answers for MOCK_AI=true
-src/lib/i18n.ts               English and Indonesian interface text
+src/lib/i18n.ts               interface text (English)
 src/components/               App (upload, progress), Results, DocView (highlighted document)
 src/samples/guidebook.ts      the made-up guidebook text
 scripts/make-samples.ts       builds the sample PDF
@@ -140,5 +150,7 @@ I used **Claude (Anthropic)** as a coding assistant during the hackathon: to com
 
 - It explains one document at a time; it does not know other scholarships or the law.
 - Very long PDFs (more than 4 MB) must be split; photos of more than 10 pages at once are not accepted.
+- Links to pages that need a login or build their text with JavaScript can't be read; the app says so.
+- On Gemini's free tier, only a few requests per minute are allowed; with many users at once, readers may wait for the retry countdown.
 - Handwriting and very poor photos may not be readable; the app says so instead of guessing.
 - Read-aloud depends on the voices installed in the reader's browser.

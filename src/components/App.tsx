@@ -5,13 +5,21 @@ import {
   RequestError,
   explain as explainApi,
   load,
+  onRetry,
   readFile,
+  readLink,
   save,
   shrinkImage,
   wipe,
 } from "@/lib/client";
-import { T, errorText } from "@/lib/i18n";
-import { LANGUAGES, type ChatAnswer, type Explained, type Lang, type Page } from "@/lib/schema";
+import { UI, errorText, type Dict } from "@/lib/i18n";
+import {
+  LANGUAGES,
+  type ChatAnswer,
+  type Explained,
+  type Lang,
+  type Page,
+} from "@/lib/schema";
 import Results from "./Results";
 
 type Stage = "home" | "reading" | "results" | "error";
@@ -22,7 +30,7 @@ export const SAMPLE_URL = "/samples/panduan-beasiswa-contoh.pdf";
 
 export default function App() {
   const [lang, setLang] = useState<Lang>("en");
-  const t = T[lang];
+  const t = UI;
   const [stage, setStage] = useState<Stage>("home");
   const [files, setFiles] = useState<File[]>([]);
   const [keep, setKeep] = useState(false);
@@ -36,6 +44,13 @@ export default function App() {
   const [switching, setSwitching] = useState(false);
   const [notice, setNotice] = useState("");
   const [inputError, setInputError] = useState("");
+  const [retryIn, setRetryIn] = useState(0);
+  const [source, setSource] = useState("");
+
+  useEffect(() => {
+    onRetry(setRetryIn);
+    return () => onRetry(null);
+  }, []);
   const restored = useRef(false);
 
   // Restore only if the reader chose to keep the document on this device.
@@ -69,16 +84,22 @@ export default function App() {
     setInputError("");
     const bad = incoming.find((f) => !ACCEPT.includes(f.type));
     if (bad) return setInputError(t.badType);
-    const tooBig = incoming.find((f) => f.type === "application/pdf" && f.size > MAX_BYTES);
+    const tooBig = incoming.find(
+      (f) => f.type === "application/pdf" && f.size > MAX_BYTES,
+    );
     if (tooBig) return setInputError(t.tooBig);
     const next = [...files, ...incoming];
     if (next.length > MAX_FILES) return setInputError(t.tooMany);
     setFiles(next);
   };
 
+  /** Reads the document (files or a link), then explains it. */
   const run = useCallback(
-    async (list: File[], language: Lang) => {
-      const tt = T[language];
+    async (
+      read: () => Promise<{ pages: Page[]; sim: boolean; source?: string }>,
+      language: Lang,
+    ) => {
+      const tt = UI;
       setStage("reading");
       setStep(0);
       setError("");
@@ -86,17 +107,9 @@ export default function App() {
       setChat([]);
       setDone([]);
       try {
-        const all: Page[] = [];
-        let sim = false;
-        for (const f of list) {
-          const blob = await shrinkImage(f);
-          if (blob.size > MAX_BYTES) throw new RequestError("file_size", tt.tooBig);
-          const res = await readFile(blob, f.name, all.length + 1);
-          sim ||= !!res.simulated;
-          if (!res.readable) throw new RequestError("unreadable", `${tt.unreadable} (${res.quality_note})`);
-          all.push(...res.pages);
-        }
+        const { pages: all, sim, source: from } = await read();
         setPages(all);
+        setSource(from ?? "");
         setStep(1);
         const ex = await explainApi(all, language);
         setStep(2);
@@ -106,32 +119,62 @@ export default function App() {
         setStage("results");
         window.scrollTo({ top: 0 });
       } catch (e) {
-        const msg = e instanceof RequestError ? messageFor(e, tt) : tt.errorTitle;
-        setError(msg);
+        setError(e instanceof RequestError ? messageFor(e, tt) : tt.errorTitle);
         setStage("error");
       }
     },
     [],
   );
 
+  const readFiles = (list: File[]) => async () => {
+    const all: Page[] = [];
+    let sim = false;
+    for (const f of list) {
+      const blob = await shrinkImage(f);
+      if (blob.size > MAX_BYTES) throw new RequestError("file_size", UI.tooBig);
+      const res = await readFile(blob, f.name, all.length + 1);
+      sim ||= !!res.simulated;
+      if (!res.readable)
+        throw new RequestError(
+          "unreadable",
+          `${UI.unreadable} (${res.quality_note})`,
+        );
+      all.push(...res.pages);
+    }
+    return { pages: all, sim };
+  };
+
+  const readFromLink = (url: string) => async () => {
+    const res = await readLink(url);
+    if (!res.readable)
+      throw new RequestError(
+        "unreadable",
+        `${UI.unreadable} (${res.quality_note})`,
+      );
+    return { pages: res.pages, sim: !!res.simulated, source: res.source };
+  };
+
   const trySample = async () => {
     const res = await fetch(SAMPLE_URL);
     const blob = await res.blob();
-    const file = new File([blob], "panduan-beasiswa-contoh.pdf", { type: "application/pdf" });
+    const file = new File([blob], "panduan-beasiswa-contoh.pdf", {
+      type: "application/pdf",
+    });
     setFiles([file]);
-    run([file], lang);
+    run(readFiles([file]), lang);
   };
 
   const switchLang = async (next: Lang) => {
     setLang(next);
-    if (stage !== "results" || !pages.length || explained?.lang === next) return;
+    if (stage !== "results" || !pages.length || explained?.lang === next)
+      return;
     setSwitching(true);
     try {
       const ex = await explainApi(pages, next);
       setExplained(ex);
       setDone([]);
     } catch (e) {
-      setNotice(e instanceof RequestError ? messageFor(e, T[next]) : T[next].errorTitle);
+      setNotice(e instanceof RequestError ? messageFor(e, UI) : UI.errorTitle);
     } finally {
       setSwitching(false);
     }
@@ -157,18 +200,27 @@ export default function App() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <div className="flex items-baseline gap-3">
-              <span className="font-display text-3xl font-extrabold tracking-tight">DeadEnd</span>
-              <span className="hidden text-sm text-soft xl:inline">{t.tagline}</span>
+              <span className="font-display text-3xl font-extrabold tracking-tight">
+                DeadEnd
+              </span>
+              <span className="hidden text-sm text-soft xl:inline">
+                {t.tagline}
+              </span>
             </div>
             <ol className="flex gap-2" aria-label="Progress">
               {t.steps.map((label, i) => {
-                const at = stage === "results" ? 2 : stage === "reading" ? 1 : 0;
+                const at =
+                  stage === "results" ? 2 : stage === "reading" ? 1 : 0;
                 return (
                   <li
                     key={label}
                     aria-current={i === at ? "step" : undefined}
                     className={`rounded-full px-3 py-1 text-sm font-semibold ${
-                      i === at ? "bg-marker text-ink" : i < at ? "bg-white/15 text-white" : "border border-white/30 text-soft"
+                      i === at
+                        ? "bg-marker text-ink"
+                        : i < at
+                          ? "bg-white/15 text-white"
+                          : "border border-white/30 text-soft"
                     }`}
                   >
                     {i + 1}. {label}
@@ -178,7 +230,12 @@ export default function App() {
             </ol>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <LangSwitch lang={lang} onChange={switchLang} label={t.explainIn} disabled={switching} />
+            <LangSwitch
+              lang={lang}
+              onChange={switchLang}
+              label={t.explainIn}
+              disabled={switching}
+            />
             {stage === "results" && (
               <>
                 <button
@@ -204,7 +261,10 @@ export default function App() {
           </div>
         </div>
         {simulated && stage === "results" && (
-          <div role="status" className="bg-marker px-5 py-2 text-center text-sm font-semibold text-ink">
+          <div
+            role="status"
+            className="bg-marker px-5 py-2 text-center text-sm font-semibold text-ink"
+          >
             {t.simulated}
           </div>
         )}
@@ -212,7 +272,9 @@ export default function App() {
 
       {notice && (
         <div role="status" className="mx-auto mt-4 max-w-7xl px-5 sm:px-8">
-          <p className="rounded-lg border border-line bg-white px-4 py-3 text-sm">{notice}</p>
+          <p className="rounded-lg border border-line bg-white px-4 py-3 text-sm">
+            {notice}
+          </p>
         </div>
       )}
 
@@ -225,17 +287,20 @@ export default function App() {
           inputError={inputError}
           keep={keep}
           setKeep={setKeep}
-          onRead={() => run(files, lang)}
+          onRead={() => run(readFiles(files), lang)}
+          onLink={(url) => run(readFromLink(url), lang)}
           onSample={trySample}
         />
       )}
 
-      {stage === "reading" && <Reading t={t} step={step} />}
+      {stage === "reading" && <Reading t={t} step={step} retryIn={retryIn} />}
 
       {stage === "error" && (
         <main className="mx-auto max-w-2xl px-5 py-16">
           <div className="rounded-2xl border border-line bg-white p-8">
-            <h1 className="font-display text-3xl font-extrabold">{t.errorTitle}</h1>
+            <h1 className="font-display text-3xl font-extrabold">
+              {t.errorTitle}
+            </h1>
             <p role="alert" className="mt-3 text-lg leading-relaxed">
               {error}
             </p>
@@ -256,6 +321,8 @@ export default function App() {
           lang={lang}
           pages={pages}
           explained={explained}
+          source={source}
+          retryIn={retryIn}
           switching={switching}
           done={done}
           setDone={setDone}
@@ -267,7 +334,7 @@ export default function App() {
   );
 }
 
-function messageFor(e: RequestError, t: (typeof T)["en"]): string {
+function messageFor(e: RequestError, t: Dict): string {
   return e.code === "unreadable" ? e.message : errorText(e.code, e.message, t);
 }
 
@@ -283,26 +350,21 @@ function LangSwitch({
   disabled: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex items-center gap-2">
-      <span className="text-sm text-soft">{label}</span>
-      <div className="flex rounded-lg bg-plum-2 p-1">
+    <label className="flex items-center gap-2 text-sm">
+      <span className="text-soft">{label}</span>
+      <select
+        value={lang}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.value as Lang)}
+        className="min-h-10 rounded-lg border-0 bg-marker px-3 font-semibold text-ink disabled:opacity-60"
+      >
         {(Object.keys(LANGUAGES) as Lang[]).map((l) => (
-          <button
-            key={l}
-            type="button"
-            role="radio"
-            aria-checked={lang === l}
-            disabled={disabled}
-            onClick={() => onChange(l)}
-            className={`min-h-9 rounded-md px-3 text-sm font-semibold transition-colors ${
-              lang === l ? "bg-marker text-ink" : "text-white hover:bg-white/10"
-            } disabled:opacity-60`}
-          >
+          <option key={l} value={l}>
             {LANGUAGES[l].label}
-          </button>
+          </option>
         ))}
-      </div>
-    </div>
+      </select>
+    </label>
   );
 }
 
@@ -315,9 +377,10 @@ function Home({
   keep,
   setKeep,
   onRead,
+  onLink,
   onSample,
 }: {
-  t: (typeof T)["en"];
+  t: Dict;
   files: File[];
   setFiles: (f: File[]) => void;
   addFiles: (f: FileList | File[]) => void;
@@ -325,8 +388,12 @@ function Home({
   keep: boolean;
   setKeep: (v: boolean) => void;
   onRead: () => void;
+  onLink: (url: string) => void;
   onSample: () => void;
 }) {
+  const [mode, setMode] = useState<"file" | "link">("file");
+  const [url, setUrl] = useState("");
+  const urlOk = /^https?:\/\/\S+\.\S+/i.test(url.trim());
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -336,97 +403,166 @@ function Home({
           <h1 className="max-w-[14ch] font-display text-4xl leading-[1.02] font-extrabold tracking-tight sm:text-6xl lg:text-7xl">
             {t.heroTitle}
           </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-soft sm:mt-6 sm:text-lg">{t.heroBody}</p>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-soft sm:mt-6 sm:text-lg">
+            {t.heroBody}
+          </p>
           <DocFan t={t} />
         </div>
 
-        <section aria-labelledby="upload-title" className="rounded-2xl bg-white p-6 text-ink shadow-2xl sm:p-8">
-          <h2 id="upload-title" className="font-display text-2xl font-extrabold">
+        <section
+          aria-labelledby="upload-title"
+          className="rounded-2xl bg-white p-6 text-ink shadow-2xl sm:p-8"
+        >
+          <h2
+            id="upload-title"
+            className="font-display text-2xl font-extrabold"
+          >
             {t.uploadTitle}
           </h2>
-          <p className="mt-1 text-mute">{t.uploadHint}</p>
-
           <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setOver(true);
-            }}
-            onDragLeave={() => setOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setOver(false);
-              addFiles(e.dataTransfer.files);
-            }}
-            className={`mt-5 flex flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors ${
-              over ? "border-violet bg-duty" : "border-line bg-paper"
-            }`}
+            role="tablist"
+            aria-label={t.uploadTitle}
+            className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-paper p-1"
           >
-            <input
-              ref={input}
-              id="file"
-              type="file"
-              multiple
-              accept={ACCEPT.join(",")}
-              className="sr-only"
-              onChange={(e) => {
-                if (e.target.files) addFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
-            <label
-              htmlFor="file"
-              className="inline-flex min-h-12 cursor-pointer items-center rounded-xl border-2 border-violet bg-white px-6 font-semibold text-violet hover:bg-duty"
-            >
-              {files.length ? t.addMore : t.choose}
-            </label>
-            <span className="text-sm text-mute">{t.dropHere}</span>
+            {(["file", "link"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => setMode(m)}
+                className={`min-h-11 rounded-lg text-sm font-semibold ${mode === m ? "bg-white text-ink shadow" : "text-mute hover:text-ink"}`}
+              >
+                {m === "file" ? t.tabUpload : t.tabLink}
+              </button>
+            ))}
           </div>
 
-          {inputError && (
-            <p role="alert" className="mt-3 font-semibold text-risk">
-              {inputError}
-            </p>
+          {mode === "link" ? (
+            <form
+              className="mt-5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (urlOk) onLink(url.trim());
+              }}
+            >
+              <label htmlFor="link" className="font-semibold">
+                {t.linkLabel}
+              </label>
+              <input
+                id="link"
+                type="url"
+                inputMode="url"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder={t.linkPlaceholder}
+                className="mt-2 min-h-12 w-full rounded-xl border-2 border-line px-4 focus:border-violet focus:outline-none"
+              />
+              <p className="mt-2 text-sm text-mute">{t.linkHint}</p>
+              <button
+                type="submit"
+                disabled={!urlOk}
+                className="mt-5 min-h-14 w-full rounded-xl bg-violet text-lg font-semibold text-white hover:bg-violet-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-mute"
+              >
+                {t.linkButton}
+              </button>
+            </form>
+          ) : (
+            <>
+              <p className="mt-4 text-mute">{t.uploadHint}</p>
+
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setOver(true);
+                }}
+                onDragLeave={() => setOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setOver(false);
+                  addFiles(e.dataTransfer.files);
+                }}
+                className={`mt-5 flex flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors ${
+                  over ? "border-violet bg-duty" : "border-line bg-paper"
+                }`}
+              >
+                <input
+                  ref={input}
+                  id="file"
+                  type="file"
+                  multiple
+                  accept={ACCEPT.join(",")}
+                  className="sr-only"
+                  onChange={(e) => {
+                    if (e.target.files) addFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <label
+                  htmlFor="file"
+                  className="inline-flex min-h-12 cursor-pointer items-center rounded-xl border-2 border-violet bg-white px-6 font-semibold text-violet hover:bg-duty"
+                >
+                  {files.length ? t.addMore : t.choose}
+                </label>
+                <span className="text-sm text-mute">{t.dropHere}</span>
+              </div>
+
+              {inputError && (
+                <p role="alert" className="mt-3 font-semibold text-risk">
+                  {inputError}
+                </p>
+              )}
+
+              {files.length > 0 && (
+                <ol className="mt-4 space-y-2">
+                  {files.map((f, i) => (
+                    <li
+                      key={`${f.name}-${i}`}
+                      className="flex items-center justify-between gap-3 rounded-lg bg-paper px-3 py-2"
+                    >
+                      <span className="min-w-0 truncate text-sm">
+                        <span className="mr-2 font-semibold text-mute">
+                          {i + 1}.
+                        </span>
+                        {f.name}
+                        <span className="ml-2 text-mute">
+                          {Math.max(1, Math.round(f.size / 1024))} KB
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFiles(files.filter((_, j) => j !== i))
+                        }
+                        className="min-h-9 shrink-0 rounded-md px-2 text-sm font-semibold text-risk hover:bg-cons"
+                      >
+                        {t.remove}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+
+              <label className="mt-5 flex items-start gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={keep}
+                  onChange={(e) => setKeep(e.target.checked)}
+                  className="mt-0.5 size-5 accent-violet"
+                />
+                <span>{t.keep}</span>
+              </label>
+
+              <button
+                type="button"
+                disabled={!files.length}
+                onClick={onRead}
+                className="mt-5 min-h-14 w-full rounded-xl bg-violet text-lg font-semibold text-white hover:bg-violet-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-mute"
+              >
+                {t.readButton}
+              </button>
+            </>
           )}
-
-          {files.length > 0 && (
-            <ol className="mt-4 space-y-2">
-              {files.map((f, i) => (
-                <li key={`${f.name}-${i}`} className="flex items-center justify-between gap-3 rounded-lg bg-paper px-3 py-2">
-                  <span className="min-w-0 truncate text-sm">
-                    <span className="mr-2 font-semibold text-mute">{i + 1}.</span>
-                    {f.name}
-                    <span className="ml-2 text-mute">{Math.max(1, Math.round(f.size / 1024))} KB</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setFiles(files.filter((_, j) => j !== i))}
-                    className="min-h-9 shrink-0 rounded-md px-2 text-sm font-semibold text-risk hover:bg-cons"
-                  >
-                    {t.remove}
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          <label className="mt-5 flex items-start gap-3 text-sm">
-            <input
-              type="checkbox"
-              checked={keep}
-              onChange={(e) => setKeep(e.target.checked)}
-              className="mt-0.5 size-5 accent-violet"
-            />
-            <span>{t.keep}</span>
-          </label>
-
-          <button
-            type="button"
-            disabled={!files.length}
-            onClick={onRead}
-            className="mt-5 min-h-14 w-full rounded-xl bg-violet text-lg font-semibold text-white hover:bg-violet-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-mute"
-          >
-            {t.readButton}
-          </button>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
             <button
@@ -439,7 +575,9 @@ function Home({
             <span className="text-sm text-mute">{t.sampleNote}</span>
           </div>
 
-          <p className="mt-4 rounded-lg bg-deadline px-4 py-3 text-sm leading-relaxed">{t.privacy}</p>
+          <p className="mt-4 rounded-lg bg-deadline px-4 py-3 text-sm leading-relaxed">
+            {t.privacy}
+          </p>
         </section>
       </div>
     </main>
@@ -447,7 +585,7 @@ function Home({
 }
 
 /** Five coloured pages, one per thing DeadEnd pulls out; the front one shows a risky line circled in red. */
-function DocFan({ t }: { t: (typeof T)["en"] }) {
+function DocFan({ t }: { t: Dict }) {
   const cards = [
     { label: t.deadlines, bg: "bg-tangerine", x: 0, y: 44, r: -14 },
     { label: t.amounts, bg: "bg-mint", x: 70, y: 22, r: -7 },
@@ -462,14 +600,19 @@ function DocFan({ t }: { t: (typeof T)["en"] }) {
     </>
   );
   return (
-    <div aria-hidden className="relative mt-12 hidden h-[290px] w-[460px] sm:block">
+    <div
+      aria-hidden
+      className="relative mt-12 hidden h-[290px] w-[460px] sm:block"
+    >
       {cards.map((c) => (
         <div
           key={c.label}
           style={{ left: c.x, top: c.y, transform: `rotate(${c.r}deg)` }}
           className={`absolute flex h-[210px] w-[155px] flex-col gap-2.5 rounded-xl ${c.bg} p-4 text-ink shadow-[0_14px_30px_rgb(10_2_22_/_0.45)]`}
         >
-          <span className={`text-sm font-bold ${c.r > 0 ? "text-right" : ""}`}>{c.label}</span>
+          <span className={`text-sm font-bold ${c.r > 0 ? "text-right" : ""}`}>
+            {c.label}
+          </span>
           {lines}
         </div>
       ))}
@@ -479,27 +622,52 @@ function DocFan({ t }: { t: (typeof T)["en"] }) {
       >
         <span className="text-sm font-bold">{t.risks}</span>
         <span className="block h-2 rounded bg-ink/20" />
-        <span className="mt-2 font-doc text-[13px] leading-snug">Penerima yang menolak wajib membayar ganti rugi sebesar</span>
+        <span className="mt-2 font-doc text-[13px] leading-snug">
+          Penerima yang menolak wajib membayar ganti rugi sebesar
+        </span>
         <span className="-mx-1 -rotate-3 self-start rounded-full border-[3px] border-risk px-2 py-1 font-doc text-base font-semibold">
           Rp50.000.000
         </span>
-        <span className="mt-auto rounded-md bg-white px-2 py-1 text-center text-xs font-bold text-risk">{t.exampleCaption}</span>
+        <span className="mt-auto rounded-md bg-white px-2 py-1 text-center text-xs font-bold text-risk">
+          {t.exampleCaption}
+        </span>
       </div>
     </div>
   );
 }
 
-function Reading({ t, step }: { t: (typeof T)["en"]; step: number }) {
+function Reading({
+  t,
+  step,
+  retryIn,
+}: {
+  t: Dict;
+  step: number;
+  retryIn: number;
+}) {
   const steps = [t.stepRead, t.stepExplain, t.stepCheck];
   return (
     <main className="mx-auto max-w-2xl px-5 py-16">
       <h1 className="font-display text-4xl font-extrabold">{t.readingTitle}</h1>
+      <p className="mt-2 text-mute">{t.readingHint}</p>
+      {retryIn > 0 && (
+        <p
+          role="status"
+          className="mt-4 rounded-lg bg-marker px-4 py-3 font-semibold"
+        >
+          {t.retrying(retryIn)}
+        </p>
+      )}
       <ol className="mt-8 space-y-3" aria-live="polite">
         {steps.map((s, i) => (
           <li
             key={s}
             className={`flex items-center justify-between gap-4 rounded-xl border px-5 py-4 text-lg ${
-              i < step ? "border-transparent bg-money" : i === step ? "border-ink bg-white" : "border-line bg-paper text-mute"
+              i < step
+                ? "border-transparent bg-money"
+                : i === step
+                  ? "border-ink bg-white"
+                  : "border-line bg-paper text-mute"
             }`}
           >
             <span className="font-semibold">{s}</span>
@@ -517,7 +685,11 @@ function Dots() {
   return (
     <span className="inline-flex gap-1">
       {[0, 1, 2].map((i) => (
-        <span key={i} className="size-2 animate-pulse rounded-full bg-violet" style={{ animationDelay: `${i * 150}ms` }} />
+        <span
+          key={i}
+          className="size-2 animate-pulse rounded-full bg-violet"
+          style={{ animationDelay: `${i * 150}ms` }}
+        />
       ))}
     </span>
   );

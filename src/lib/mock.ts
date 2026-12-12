@@ -54,7 +54,7 @@ const QUOTES = {
   other: "Tidak sedang menerima beasiswa lain dari pihak mana pun.",
 };
 
-const MOCK: Record<Lang, ExplainResult> = {
+const MOCK: Partial<Record<Lang, ExplainResult>> & { en: ExplainResult } = {
   en: {
     doc_title: "Lentera Bakti Scholarship 2027 guidebook",
     doc_kind: "Scholarship application guidebook",
@@ -101,6 +101,12 @@ const MOCK: Record<Lang, ExplainResult> = {
       { title: "2 years of required work or Rp50,000,000", why: "You are locked into working for a partner company you have not chosen. Saying no costs much more than the scholarship pays in a year.", level: "high", quote: QUOTES.penalty, page: 3 },
       { title: "Your photo used forever, unpaid", why: "The foundation can use your name, photo and story for advertising with no end date and no payment.", level: "medium", quote: QUOTES.promo, page: 3 },
       { title: "Rules can change without notice", why: "The foundation can change any condition at any time, so what you agree to now may not stay the same.", level: "medium", quote: QUOTES.change, page: 3 },
+    ],
+    file_rules: [
+      { document: "Colour photo, 4x6", formats: ["jpg"], max_kb: 500, other: "Colour, 4x6 size", quote: QUOTES.photo, page: 2 },
+      { document: "Latest transcript", formats: ["pdf"], max_kb: null, other: "Must be legalised", quote: QUOTES.transcript, page: 2 },
+      { document: "No-other-scholarship letter", formats: [], max_kb: null, other: "Signed on a Rp10,000 duty stamp", quote: QUOTES.letter, page: 2 },
+      { document: "Essay", formats: [], max_kb: null, other: "At least 800 words, titled \"Rencana Kontribusi Saya\"", quote: QUOTES.essay, page: 2 },
     ],
     ask_a_professional:
       "Before you sign, ask the foundation in writing about the repayment and the 2-year work rule. If you are unsure, ask your campus scholarship office or a legal aid clinic.",
@@ -152,13 +158,17 @@ const MOCK: Record<Lang, ExplainResult> = {
       { title: "Foto dan namamu dipakai selamanya tanpa bayaran", why: "Yayasan boleh memakai nama, foto, dan ceritamu untuk promosi tanpa batas waktu dan tanpa imbalan.", level: "medium", quote: QUOTES.promo, page: 3 },
       { title: "Aturan bisa berubah tanpa pemberitahuan", why: "Yayasan bisa mengubah syarat kapan saja, jadi yang kamu setujui sekarang bisa berbeda nanti.", level: "medium", quote: QUOTES.change, page: 3 },
     ],
+    file_rules: [
+      { document: "Pas foto berwarna 4x6", formats: ["jpg"], max_kb: 500, other: "Berwarna, ukuran 4x6", quote: QUOTES.photo, page: 2 },
+      { document: "Transkrip terakhir", formats: ["pdf"], max_kb: null, other: "Harus dilegalisasi", quote: QUOTES.transcript, page: 2 },
+    ],
     ask_a_professional:
       "Sebelum tanda tangan, tanyakan secara tertulis ke Yayasan soal pengembalian dana dan wajib kerja 2 tahun. Kalau ragu, tanyakan ke bagian kemahasiswaan kampus atau lembaga bantuan hukum.",
   },
 };
 
 export function mockExplain(lang: Lang): ExplainResult {
-  return structuredClone(MOCK[lang]);
+  return structuredClone(MOCK[lang] ?? MOCK.en);
 }
 
 /** Very small keyword matcher so the simulated chat behaves sensibly in demos without a key. */
@@ -174,5 +184,5 @@ export function mockChat(question: string, lang: Lang, pages: Page[]): ChatResul
   ];
   const hit = rules.find((r) => r.words.some((w) => q.includes(w)));
   if (!hit || !pages.length) return { found: false, answer: "", quotes: [] };
-  return { found: true, answer: hit[lang], quotes: [{ quote: hit.quote, page: hit.page }] };
+  return { found: true, answer: lang === "id" ? hit.id : hit.en, quotes: [{ quote: hit.quote, page: hit.page }] };
 }

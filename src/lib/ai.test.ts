@@ -91,11 +91,29 @@ describe("structured Gemini calls", () => {
     expect(calls[1].url).toContain("gemini-3.8-flash:generateContent");
   });
 
-  it("reports a rate limit clearly instead of retrying", async () => {
-    replies.push(err(429, "Resource has been exhausted"));
-    const { askDocument, AiError } = await import("./ai");
-    await expect(askDocument(pages, "When?", "en")).rejects.toBeInstanceOf(AiError);
-    expect(calls).toHaveLength(1);
+  it("tries the next model when one is rate limited (each has its own free quota)", async () => {
+    replies.push(err(429, "Resource has been exhausted. Please retry in 21.5s."), ok(answer));
+    const { askDocument } = await import("./ai");
+    await expect(askDocument(pages, "When?", "en")).resolves.toMatchObject({ found: true });
+    expect(calls[1].url).toContain("gemini-3.8-flash:generateContent");
+  });
+
+  it("reports a rate limit with the wait time when every model is limited", async () => {
+    for (let i = 0; i < 4; i++) replies.push(err(429, "Resource has been exhausted. Please retry in 21.5s."));
+    const { askDocument } = await import("./ai");
+    await expect(askDocument(pages, "When?", "en")).rejects.toMatchObject({ code: "rate_limit", retryAfter: 22 });
+    expect(calls).toHaveLength(4);
+  });
+
+  it("asks for low thinking, and drops it for a model that does not take it", async () => {
+    replies.push(err(400, "Thinking level is not supported for this model."), ok(answer));
+    const { askDocument } = await import("./ai");
+    await askDocument(pages, "When?", "en");
+    const first = calls[0].body as { generationConfig: { thinkingConfig?: { thinkingLevel: string } } };
+    const second = calls[1].body as { generationConfig: { thinkingConfig?: unknown } };
+    expect(first.generationConfig.thinkingConfig?.thinkingLevel).toBe("LOW");
+    expect(second.generationConfig.thinkingConfig).toBeUndefined();
+    expect(calls[1].url).toContain("model-a:generateContent");
   });
 
   it("says AI is not configured when there is no key", async () => {
