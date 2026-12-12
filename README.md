@@ -4,7 +4,7 @@
 
 DeadEnd reads a scholarship guidebook or announcement, from a PDF or a photo of each page, and explains it in the reader's language: a plain-language summary, every deadline and amount, what the reader must do and what happens if they don't, a checklist of next steps, warnings about risky terms, and a chat that answers only from the document. **Every point shows the exact line of the document it came from, and code checks that the line really is in the document.**
 
-- Live app: **https://paham-drab.vercel.app**
+- Live app: **https://deadend-beasiswa.vercel.app**
 - Demo video (3 min): **VIDEO_URL**
 - Sample document for judges: [`public/samples/panduan-beasiswa-contoh.pdf`](public/samples/panduan-beasiswa-contoh.pdf) (3 pages, made up) and a photo of its page 3: [`public/samples/foto-halaman-3.jpg`](public/samples/foto-halaman-3.jpg). In the app, **Try the sample guidebook** loads the PDF in one click.
 
@@ -90,8 +90,8 @@ question ───────► 4. ASK (Gemini, grounded)           ──► 
 Requirements: Node.js 20 or newer.
 
 ```bash
-git clone https://github.com/delima-sitompul/paham.git
-cd paham
+git clone https://github.com/delima-sitompul/DeadEnd.git
+cd DeadEnd
 npm install
 cp .env.example .env.local      # then put your key in .env.local
 npm run dev                     # http://localhost:3000
