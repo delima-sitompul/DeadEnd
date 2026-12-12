@@ -1,23 +1,82 @@
-# DeadEnd: find the dead end in a scholarship guidebook
+<p align="center">
+  <a href="https://deadend-scholarship.vercel.app"><img src="docs/assets/readme/banner.png" alt="DeadEnd: find the dead end before you sign" width="100%"></a>
+</p>
 
-**Edvinci AI Hackathon 2026 · Track: AI for local communities · Problem statement PS-03**
+<h3 align="center">Scholarship guidebooks explained in plain words, in the reader's own language.<br>Every point shows the exact line it came from, and code checks that the line is really there.</h3>
 
-DeadEnd reads a scholarship guidebook or announcement, from a PDF, a photo of each page, a link to the official page, or text copied from it, and explains it in the reader's language: a plain-language summary, every deadline and amount, what the reader must do and what happens if they don't, a checklist of next steps, warnings about risky terms, and a chat that answers only from the document. **Every point shows the exact line of the document it came from, and code checks that the line really is in the document.**
+<p align="center">
+  <b><a href="https://deadend-scholarship.vercel.app">Live app</a></b> ·
+  <b><a href="VIDEO_URL">Demo video (3 min)</a></b> ·
+  <b><a href="#try-it-as-a-judge">Try it as a judge</a></b> ·
+  <b><a href="#how-it-uses-ai">How it uses AI</a></b> ·
+  <b><a href="#evaluation">Evaluation</a></b>
+</p>
 
-- Live app: **https://deadend-scholarship.vercel.app**
-- Demo video (3 min): **VIDEO_URL**
-- Sample documents for judges (all made up): [`scholarship-guidelines-sample.pdf`](public/samples/scholarship-guidelines-sample.pdf) (3 pages, 2027 edition, English), a photo of its page 3: [`photo-page-3.jpg`](public/samples/photo-page-3.jpg), and last year's edition for **Compare versions**: [`scholarship-guidelines-sample-2026.pdf`](public/samples/scholarship-guidelines-sample-2026.pdf). The same guidebook in Indonesian shows how DeadEnd explains a document written in another language: [`indonesian-guidebook-sample.pdf`](public/samples/indonesian-guidebook-sample.pdf), [`indonesian-guidebook-sample-2026.pdf`](public/samples/indonesian-guidebook-sample-2026.pdf), [`indonesian-photo-page-3.jpg`](public/samples/indonesian-photo-page-3.jpg). In the app, **Try the sample guidebook** loads the English PDF in one click. For **Check my files**: [`demo-photo-wrong.png`](public/samples/demo-photo-wrong.png) (PNG, 905 KB: wrong type and too big for the sample's "JPG, max 500 KB" rule) and [`demo-photo-ok.jpg`](public/samples/demo-photo-ok.jpg) (passes).
+<p align="center">
+  <a href="https://deadend-scholarship.vercel.app"><img alt="Live app" src="https://img.shields.io/badge/Live%20app-deadend--scholarship.vercel.app-5B2BD1?style=for-the-badge&logo=vercel&logoColor=white"></a>
+</p>
+<p align="center">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white"> <img alt="React" src="https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white"> <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white"> <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind%20CSS-4-0EA5E9?style=for-the-badge&logo=tailwindcss&logoColor=white"> <img alt="Google Gemini" src="https://img.shields.io/badge/Google%20Gemini-Flash-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white"> <img alt="zod" src="https://img.shields.io/badge/zod-4-3E67B1?style=for-the-badge&logo=zod&logoColor=white">
+</p>
+<p align="center">
+  <img alt="tests" src="https://img.shields.io/badge/tests-41%20passing-2E9E6A?style=flat-square&logo=vitest&logoColor=white"> <img alt="accessibility" src="https://img.shields.io/badge/axe%20WCAG%202.1%20AA-0%20violations-2E9E6A?style=flat-square"> <img alt="languages" src="https://img.shields.io/badge/languages-8-E0A800?style=flat-square"> <img alt="real links" src="https://img.shields.io/badge/real%20scholarship%20links%20tested-15-FF8B5E?style=flat-square"> <img alt="track" src="https://img.shields.io/badge/Edvinci%20AI%20Hackathon%202026-PS--03%20%C2%B7%20AI%20for%20local%20communities-2A1245?style=flat-square">
+</p>
 
-## The problem and who it's for
+---
 
-**Reader:** a student applying for a scholarship, often the first in their family to do so, and often reading a guidebook that is not in their first language (for example an international student, or a student applying abroad).
-**Document type:** scholarship guidebooks and announcements. The main sample is in English; a second sample is the same guidebook in Indonesian, to show a document explained in a language the reader understands better.
+## The problem
 
-These documents are long, formal and often in a language the reader does not read well. The conditions that cost students the most are rarely on page one: a document that must be legalised, a deadline at 23:59 WIB, a duty to repay everything if they leave university, a required period of work after graduating, or permission for the funder to use their photo forever. Students miss them, apply late, or sign up to terms they never noticed. Asking a lawyer is not realistic, and a general chatbot may confidently explain rules the document never says.
+<img src="docs/assets/readme/logo.svg" width="64" align="right" alt="DeadEnd logo">
 
-Students come back every scholarship season, and for each new guidebook, announcement or acceptance letter they receive.
+**Reader:** a student applying for a scholarship, often the first in their family to do so, and often reading a guidebook that is not in their first language (an international student, or a student applying abroad).<br>
+**Document type:** scholarship guidebooks and announcements.
 
-## What it does (the 7 must-haves)
+These documents are long, formal and often in a language the reader does not read well. The conditions that cost students the most are rarely on page one: a document that must be legalised, a deadline at 23:59 in another time zone, a duty to repay everything if they leave university, a required period of work after graduating, or permission for the funder to use their photo forever. Students miss them, apply late, or sign up to terms they never noticed. Asking a lawyer is not realistic, and a general chatbot may confidently explain rules the document never says.
+
+**DeadEnd** reads the guidebook (a PDF, a photo of each page, a link to the official page, or text copied from it) and gives the student a plain-language summary in their language, every deadline and amount, what they must do and what happens if they don't, a checklist, warnings about risky terms, a check of their own files against the rules, and a chat that answers only from the document. Students come back every scholarship season, for every new guidebook, announcement or acceptance letter.
+
+## At a glance
+
+<table>
+<tr>
+<td align="center" width="16%"><h2>6 / 6</h2><sub>trap and prompt-injection questions answered &quot;The document doesn't say&quot;</sub></td>
+<td align="center" width="16%"><h2>0</h2><sub>made-up quotes shown: every quote is matched to the document by code</sub></td>
+<td align="center" width="16%"><h2>15</h2><sub>real scholarship links tested, from 7 countries</sub></td>
+<td align="center" width="16%"><h2>8</h2><sub>languages for the explanation and the whole interface</sub></td>
+<td align="center" width="16%"><h2>41</h2><sub>automated tests</sub></td>
+<td align="center" width="16%"><h2>0</h2><sub>axe accessibility violations (WCAG 2.1 AA)</sub></td>
+</tr>
+</table>
+
+<sub>From our own tests on the live app, 12–13 December 2026. Details in <a href="#evaluation">Evaluation</a>.</sub>
+
+## See it
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/assets/readme/results.jpg" alt="Plain summary, document beside it"><br><b>Plain summary, document beside it</b><br><sub>The text read from the document stays on the left; every point on the right is tied to a line in it.</sub></td>
+<td width="50%" valign="top"><img src="docs/assets/readme/key-facts.jpg" alt="Every deadline and amount"><br><b>Every deadline and amount</b><br><sub>Big dates and numbers, each with its quote and a ✓ checked by code. One click adds a deadline to Google Calendar.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/assets/readme/watch-out.jpg" alt="Risky terms, circled in the document"><br><b>Risky terms, circled in the document</b><br><sub>&quot;High risk&quot; and &quot;Worth checking&quot;, with the reason in plain words. Tap the quote and the line is circled in red.</sub></td>
+<td width="50%" valign="top"><img src="docs/assets/readme/ask.jpg" alt="Answers only from the document"><br><b>Answers only from the document</b><br><sub>A real answer comes with its quote. A question the document does not answer gets &quot;The document doesn't say&quot;.</sub></td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/assets/readme/check-my-files.jpg" alt="Check my files"><br><b>Check my files</b><br><sub>The file rules are taken from the guidebook; the student's own file is checked in the browser and never uploaded.</sub></td>
+<td width="50%" valign="top"><img src="docs/assets/readme/compare-versions.jpg" alt="Compare two versions"><br><b>Compare two versions</b><br><sub>Last year's guidebook against this year's: every change has a quote from each version and is marked better or worse.</sub></td>
+</tr>
+</table>
+
+<p align="center">
+  <img src="docs/assets/readme/phone-and-arabic.jpg" alt="DeadEnd on phones: home, risky terms, and the Arabic interface" width="90%"><br>
+  <b>Works on phones, in 8 languages</b><br><sub>Home, risky terms on a phone, and the whole interface in Arabic (right to left).</sub>
+</p>
+
+---
+
+## What it does
+
+### The 7 must-haves of PS-03
 
 | # | Must-have | How DeadEnd does it |
 |---|---|---|
@@ -29,6 +88,8 @@ Students come back every scholarship season, and for each new guidebook, announc
 | 6 | Warnings on unusual or risky terms, with the reason | "High risk" or "Worth checking", the reason in plain words, and the quote. |
 | 7 | Not legal/financial/medical advice, and when to ask a professional | A note above the results, and a "When to ask a person" box written for the specific document. |
 
+### Bonus and extras
+
 **Bonus (all four from the problem statement):** add a deadline to Google Calendar or download an `.ics` file; read the summary aloud (Web Speech API, in the chosen language); "Simple words" mode with very short sentences; **compare two versions** of a document (for example last year's guidebook against this year's): every change comes with a "before" quote from the old version and an "after" quote from the new one, both checked in code, and is marked better or worse for the reader.
 
 **Going deeper on this one document type: Check my files.** Guidebooks set rules for the files students must submit ("photo, JPG, at most 500 KB"). DeadEnd pulls those rules out, with their quote, and the student attaches the file they plan to send. Code checks the type and size in the browser and says exactly what is wrong ("This is a .png file. The document asks for JPG.", "1.8 MB, the limit is 500 KB"). Conditions software can't check, such as "legalised" or "signed on a duty stamp", are shown as **Check yourself**. The files never leave the device.
@@ -39,27 +100,22 @@ Students come back every scholarship season, and for each new guidebook, announc
 
 ## How it uses AI
 
-```
-web page link ─► 0. FETCH (code, no AI)               ──► page text (PDF links go to step 1)
-                     http(s) only, private addresses blocked, 4 MB, 15 s
-
-PDF or photos ──► 1. READ (Gemini, vision + PDF)      ──► page-by-page transcript
-                     structured output: readable?, quality note, pages[]
-                     unreadable photo → the app asks for a clearer one, never guesses
-
-transcript ─────► 2. EXPLAIN (Gemini, long context)   ──► summary, simple summary, key facts,
-                     in the chosen language               checklist, risks, when to ask a person
-                     every item carries a verbatim quote + page
-
-                  3. CHECK (plain code, no AI)        ──► only items whose quote is really in the
-                     src/lib/verify.ts                    transcript are shown; dates and amounts
-                                                          must appear in their own quote
-
-question ───────► 4. ASK (Gemini, grounded)           ──► answer + quotes, checked the same way;
-                                                          no verified quote → "the document doesn't say"
-
-other version ──► 5. COMPARE (Gemini + code)          ──► changes, each with a quote from the old AND the new version;
-                                                          a change whose quotes are not in both is hidden
+```mermaid
+flowchart LR
+    PDF["PDF or photos"] --> READ["1 · READ<br/>Gemini vision + PDF"]
+    LINK["Official link"] --> FETCH["0 · FETCH<br/>code, no AI"]
+    FETCH -- "PDF / image" --> READ
+    FETCH -- "web page text" --> TX
+    TEXT["Pasted text"] --> TX
+    READ --> TX[("Transcript<br/>page by page")]
+    TX --> EXPLAIN["2 · EXPLAIN<br/>Gemini, structured output,<br/>every point with a verbatim quote"]
+    EXPLAIN --> CHECK{"3 · CHECK<br/>plain code:<br/>quote, date, amount"}
+    CHECK -- "found in the document" --> UI["Shown with<br/>✓ Found in the document"]
+    CHECK -- "not found" --> HIDE["Hidden, and counted"]
+    Q["Reader's question"] --> ASK["4 · ASK<br/>Gemini, grounded"] --> CHECK2{"quote<br/>verified?"}
+    CHECK2 -- yes --> UI
+    CHECK2 -- no --> NO["The document doesn't say"]
+    OLD["Other version"] --> COMPARE["5 · COMPARE<br/>Gemini + code"] --> CHECK
 ```
 
 - **Model:** Google Gemini through the `@google/genai` SDK, called only from server routes (`/api/read`, `/api/link`, `/api/explain`, `/api/chat`). The key never reaches the browser. Reading uses minimal thinking and explaining uses low thinking, to keep waits short.
@@ -146,6 +202,8 @@ We also pasted 15 links to real official scholarship pages and PDFs (Chevening, 
 
 ## Try it as a judge
 
+- Sample documents for judges (all made up): [`scholarship-guidelines-sample.pdf`](public/samples/scholarship-guidelines-sample.pdf) (3 pages, 2027 edition, English), a photo of its page 3: [`photo-page-3.jpg`](public/samples/photo-page-3.jpg), and last year's edition for **Compare versions**: [`scholarship-guidelines-sample-2026.pdf`](public/samples/scholarship-guidelines-sample-2026.pdf). The same guidebook in Indonesian shows how DeadEnd explains a document written in another language: [`indonesian-guidebook-sample.pdf`](public/samples/indonesian-guidebook-sample.pdf), [`indonesian-guidebook-sample-2026.pdf`](public/samples/indonesian-guidebook-sample-2026.pdf), [`indonesian-photo-page-3.jpg`](public/samples/indonesian-photo-page-3.jpg). In the app, **Try the sample guidebook** loads the English PDF in one click. For **Check my files**: [`demo-photo-wrong.png`](public/samples/demo-photo-wrong.png) (PNG, 905 KB: wrong type and too big for the sample's "JPG, max 500 KB" rule) and [`demo-photo-ok.jpg`](public/samples/demo-photo-ok.jpg) (passes).
+
 1. Open the live app and click **Try the sample guidebook** (or upload `public/samples/scholarship-guidelines-sample.pdf`).
 2. Read the summary in English, then pick another language (for example **Hindi**) in **Explain in** at the top.
 3. Check the deadlines (applications close 14 February 2027 at 23:59 UTC+7) and amounts (IDR 6,000,000 per semester, IDR 1,500,000 per month) against the document on the left: tap any quote to highlight it. Every quote is marked **Found in the document** because code checked it.
@@ -156,6 +214,9 @@ We also pasted 15 links to real official scholarship pages and PDFs (Chevening, 
 8. See **Watch out**: repayment plus 10%, 2 years of required work or Rp50.000.000, use of name and photo forever, rules that can change without notice.
 
 ## Run it locally
+
+<details>
+<summary><b>Install, environment variables, tests and deploy</b></summary>
 
 Requirements: Node.js 20 or newer.
 
@@ -181,7 +242,12 @@ Other commands: `npm test` (41 tests: quote matching, numbers, dates, file rules
 2. Add the environment variable `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`). Do not set `MOCK_AI`.
 3. Deploy.
 
+</details>
+
 ## Project structure
+
+<details>
+<summary><b>Where everything lives</b></summary>
 
 ```
 src/app/page.tsx              the single page
@@ -204,9 +270,11 @@ scripts/make-samples.ts       builds the sample PDFs
 scripts/eval.mjs              accuracy evaluation (npm run eval)
 ```
 
+</details>
+
 ## Built with
 
-Next.js 16, React 19, TypeScript, Tailwind CSS 4, Google Gemini API (`@google/genai`), zod, Web Speech API, pdf-lib (sample PDF only), Vitest. Fonts: Plus Jakarta Sans, Literata (Google Fonts). Started from `create-next-app`.
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, Google Gemini API (`@google/genai`), zod, Web Speech API, pdf-lib (sample PDFs only), Vitest, axe-core (accessibility check). Fonts: Plus Jakarta Sans, Literata (Google Fonts). Started from `create-next-app`.
 
 ## How I used AI coding assistants
 
@@ -220,3 +288,18 @@ I used **Claude (Anthropic)** as a coding assistant during the hackathon: to com
 - On Gemini's free tier, only a few requests per minute are allowed; with many users at once, readers may wait for the retry countdown.
 - Handwriting and very poor photos may not be readable; the app says so instead of guessing.
 - Read-aloud depends on the voices installed in the reader's browser.
+
+---
+
+## Made by
+
+<table>
+<tr>
+<td align="center">
+<a href="https://github.com/delima-sitompul"><img src="https://github.com/delima-sitompul.png" width="96" alt="delima-sitompul"><br><b>Tua Delima Sitompul</b></a><br>
+<sub>Idea, product direction, design and testing</sub>
+</td>
+</tr>
+</table>
+
+<p align="center"><sub>Built for the <b>Edvinci AI Hackathon 2026</b> (11–13 December 2026) · PS-03 · AI for local communities<br>The sample guidebook, the foundation and every person in it are fictional.</sub></p>
