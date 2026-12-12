@@ -54,7 +54,8 @@ export default function DocView({
       </div>
       <div
         ref={box}
-        className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1 pb-6"
+        tabIndex={0}
+        className="min-h-0 flex-1 space-y-5 overflow-y-auto rounded-lg pr-1 pb-6 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-marker"
       >
         {pages.map((p) => (
           <article

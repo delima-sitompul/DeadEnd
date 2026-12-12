@@ -96,6 +96,13 @@ What it checks:
 
 The first full run found one real problem: a question request hung until the platform cut it off with a 504 error. The app now gives each AI call a time limit and moves to the next model (see the table above).
 
+## Accessibility
+
+- Checked with [axe-core](https://github.com/dequelabs/axe-core) (WCAG 2.1 A and AA rules plus best practices) on the home page and the results page, at desktop and phone width, in English and Arabic: no violations.
+- Text colours meet WCAG AA contrast: body text is 7:1 or more, small grey text 5.8:1 or more.
+- Everything works with the keyboard, with a visible focus ring; the document panel can be scrolled with the keyboard.
+- Interface in 8 languages, Arabic right to left; read-aloud and a "simple words" mode for readers who struggle with long text.
+
 ## Privacy and safety
 
 - The server stores nothing. Files are read in memory and not logged.
