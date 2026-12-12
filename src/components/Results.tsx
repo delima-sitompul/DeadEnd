@@ -156,7 +156,7 @@ export default function Results({
         </p>
         <h1
           dir="auto"
-          className="mt-1 font-display text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl"
+          className="mt-1 font-display text-3xl leading-tight font-extrabold tracking-tight sm:text-5xl"
         >
           {ex.doc_title}
         </h1>
@@ -249,10 +249,10 @@ function H2({
 }) {
   return (
     <div
-      className="mt-12 mb-4 flex flex-wrap items-end justify-between gap-3"
+      className="mt-9 mb-3 flex sm:mt-12 sm:mb-4 flex-wrap items-end justify-between gap-3"
       id={id}
     >
-      <h2 className="font-display text-3xl font-extrabold tracking-tight">
+      <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
         {children}
       </h2>
       {extra}
@@ -278,7 +278,7 @@ function QuoteButton({
     >
       <span
         dir="auto"
-        className="block font-doc text-[15px] leading-6 text-ink"
+        className="block font-doc text-sm leading-6 text-ink sm:text-[15px]"
       >
         “{c.quote}”
       </span>
@@ -396,7 +396,7 @@ function Facts({
         {GROUPS.map((g) => {
           const items = ex.key_facts.filter((f) => f.kind === g.kind);
           return (
-            <div key={g.kind} className={`rounded-2xl ${g.bg} p-5`}>
+            <div key={g.kind} className={`rounded-2xl ${g.bg} p-3 sm:p-5`}>
               <h3 className="font-display text-xl font-extrabold">
                 {t[g.key]}
               </h3>
@@ -405,7 +405,7 @@ function Facts({
               )}
               <ul className="mt-3 space-y-3">
                 {items.map((f, i) => (
-                  <li key={i} className="rounded-xl bg-white p-4">
+                  <li key={i} className="rounded-xl bg-white p-3 sm:p-4">
                     <p dir="auto" className="text-sm font-semibold text-mute">
                       {f.label}
                     </p>
@@ -701,7 +701,7 @@ function Risks({ t, ex, show }: { t: Dict; ex: Explained; show: Show }) {
         {sorted.map((r, i) => (
           <li
             key={i}
-            className={`rounded-2xl border-2 bg-white p-5 ${r.level === "high" ? "border-risk" : "border-warn/40"}`}
+            className={`rounded-2xl border-2 bg-white p-4 sm:p-5 ${r.level === "high" ? "border-risk" : "border-warn/40"}`}
           >
             <span
               className={`inline-block rounded-md px-2 py-1 text-xs font-bold ${
@@ -714,7 +714,7 @@ function Risks({ t, ex, show }: { t: Dict; ex: Explained; show: Show }) {
             </span>
             <h3
               dir="auto"
-              className="mt-2 font-display text-2xl font-extrabold"
+              className="mt-2 font-display text-xl font-extrabold sm:text-2xl"
             >
               {r.title}
             </h3>

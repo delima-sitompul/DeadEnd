@@ -206,6 +206,12 @@ export default function App() {
     }
   };
 
+  const newDoc = () => {
+    window.speechSynthesis?.cancel();
+    setStage("home");
+    setFiles([]);
+  };
+
   const deleteAll = () => {
     window.speechSynthesis?.cancel();
     wipe();
@@ -230,10 +236,10 @@ export default function App() {
         ref={headerRef}
         className="on-dark z-40 bg-plum text-white shadow-[0_1px_0_rgb(255_255_255_/_0.08)] md:sticky md:top-0 print:hidden"
       >
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 sm:px-8 sm:py-4">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <div className="flex items-baseline gap-3">
-              <span className="font-display text-3xl font-extrabold tracking-tight">
+              <span className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
                 DeadEnd
               </span>
               {stage === "home" && (
@@ -242,7 +248,7 @@ export default function App() {
                 </span>
               )}
             </div>
-            <ol className="flex gap-1.5 sm:gap-2" aria-label="Progress">
+            <ol className="hidden gap-2 sm:flex" aria-label="Progress">
               {t.steps.map((label, i) => {
                 const at =
                   stage === "results" ? 2 : stage === "reading" ? 1 : 0;
@@ -264,7 +270,7 @@ export default function App() {
               })}
             </ol>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-3">
             <LangSwitch
               lang={lang}
               onChange={switchLang}
@@ -272,28 +278,21 @@ export default function App() {
               disabled={switching}
             />
             {stage === "results" && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    window.speechSynthesis?.cancel();
-                    setStage("home");
-                    setFiles([]);
-                  }}
-                  className="min-h-11 rounded-lg border border-white/40 px-4 text-sm font-semibold hover:bg-white/10"
-                >
-                  {t.newDoc}
-                </button>
-                <button
-                  type="button"
-                  onClick={deleteAll}
-                  className="min-h-11 rounded-lg bg-white px-4 text-sm font-semibold text-risk hover:bg-cons"
-                >
-                  {t.deleteAll}
-                </button>
-              </>
+              <div className="hidden gap-3 md:flex">
+                <HeaderButtons t={t} onNew={newDoc} onDelete={deleteAll} />
+              </div>
             )}
           </div>
+          {stage === "results" && (
+            <div className="flex w-full gap-2 md:hidden">
+              <HeaderButtons
+                t={t}
+                onNew={newDoc}
+                onDelete={deleteAll}
+                compact
+              />
+            </div>
+          )}
         </div>
         {simulated && stage === "results" && (
           <div
@@ -378,6 +377,38 @@ function messageFor(e: RequestError, t: Dict): string {
   return e.code === "unreadable" ? e.message : errorText(e.code, e.message, t);
 }
 
+function HeaderButtons({
+  t,
+  onNew,
+  onDelete,
+  compact = false,
+}: {
+  t: Dict;
+  onNew: () => void;
+  onDelete: () => void;
+  compact?: boolean;
+}) {
+  const size = compact ? "min-h-10 flex-1 px-3" : "min-h-11 px-4";
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onNew}
+        className={`${size} rounded-lg border border-white/40 text-sm font-semibold hover:bg-white/10`}
+      >
+        {t.newDoc}
+      </button>
+      <button
+        type="button"
+        onClick={onDelete}
+        className={`${size} rounded-lg bg-white text-sm font-semibold text-risk hover:bg-cons`}
+      >
+        {t.deleteAll}
+      </button>
+    </>
+  );
+}
+
 function LangSwitch({
   lang,
   onChange,
@@ -391,12 +422,13 @@ function LangSwitch({
 }) {
   return (
     <label className="flex items-center gap-2 text-sm">
-      <span className="text-soft">{label}</span>
+      <span className="hidden text-soft sm:inline">{label}</span>
       <select
+        aria-label={label}
         value={lang}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value as Lang)}
-        className="min-h-10 rounded-lg border-0 bg-marker px-3 font-semibold text-ink disabled:opacity-60"
+        className="min-h-10 max-w-44 rounded-lg border-0 bg-marker px-3 font-semibold text-ink disabled:opacity-60 sm:max-w-none"
       >
         {(Object.keys(LANGUAGES) as Lang[]).map((l) => (
           <option key={l} value={l}>
@@ -454,6 +486,13 @@ function Home({
           <p className="mt-5 max-w-xl text-base leading-relaxed text-soft sm:mt-6 sm:text-lg">
             {t.heroBody}
           </p>
+          <button
+            type="button"
+            onClick={onSample}
+            className="mt-6 inline-flex min-h-12 items-center gap-2 self-start rounded-xl bg-marker px-5 font-semibold text-ink hover:brightness-95 lg:hidden"
+          >
+            {t.trySample} <span aria-hidden className="rtl:rotate-180">→</span>
+          </button>
           <DocFan t={t} lang={lang} />
         </div>
 
@@ -481,7 +520,11 @@ function Home({
                 onClick={() => setMode(m)}
                 className={`min-h-11 rounded-lg px-1 text-sm leading-tight font-semibold ${mode === m ? "bg-white text-ink shadow" : "text-mute hover:text-ink"}`}
               >
-                {m === "file" ? t.tabUpload : m === "link" ? t.tabLink : t.tabText}
+                {m === "file"
+                  ? t.tabUpload
+                  : m === "link"
+                    ? t.tabLink
+                    : t.tabText}
               </button>
             ))}
           </div>
@@ -688,37 +731,41 @@ function DocFan({ t, lang }: { t: Dict; lang: Lang }) {
   return (
     <div
       aria-hidden
-      className="relative mt-12 hidden h-[290px] w-[460px] sm:block"
+      className="relative mt-8 h-[215px] w-[332px] sm:mt-12 sm:h-[290px] sm:w-[460px]"
     >
-      {cards.map((c) => (
+      <div className="absolute top-0 left-0 h-[290px] w-[460px] origin-top-left scale-[0.72] sm:scale-100">
+        {cards.map((c) => (
+          <div
+            key={c.label}
+            style={{ left: c.x, top: c.y, transform: `rotate(${c.r}deg)` }}
+            className={`absolute flex h-[210px] w-[155px] flex-col gap-2.5 rounded-xl ${c.bg} p-4 text-ink shadow-[0_14px_30px_rgb(10_2_22_/_0.45)]`}
+          >
+            <span
+              className={`text-sm font-bold ${c.r > 0 ? "text-right" : ""}`}
+            >
+              {c.label}
+            </span>
+            {lines}
+          </div>
+        ))}
         <div
-          key={c.label}
-          style={{ left: c.x, top: c.y, transform: `rotate(${c.r}deg)` }}
-          className={`absolute flex h-[210px] w-[155px] flex-col gap-2.5 rounded-xl ${c.bg} p-4 text-ink shadow-[0_14px_30px_rgb(10_2_22_/_0.45)]`}
+          style={{ left: 150, top: 6 }}
+          className="absolute flex h-[230px] w-[170px] flex-col gap-2.5 rounded-xl bg-marker p-4 text-ink shadow-[0_18px_36px_rgb(10_2_22_/_0.5)]"
         >
-          <span className={`text-sm font-bold ${c.r > 0 ? "text-right" : ""}`}>
-            {c.label}
+          <span className="text-sm font-bold">{t.risks}</span>
+          <span className="block h-2 rounded bg-ink/20" />
+          <span className="mt-2 font-doc text-[13px] leading-snug">
+            {lang === "id"
+              ? "Penerima yang menolak wajib membayar ganti rugi sebesar"
+              : "Recipients who refuse must pay compensation of"}
           </span>
-          {lines}
+          <span className="-mx-1 -rotate-3 self-start rounded-full border-[3px] border-risk px-2 py-1 font-doc text-base font-semibold">
+            {lang === "id" ? "Rp50.000.000" : "IDR 50,000,000"}
+          </span>
+          <span className="mt-auto rounded-md bg-white px-2 py-1 text-center text-xs font-bold text-risk">
+            {t.exampleCaption}
+          </span>
         </div>
-      ))}
-      <div
-        style={{ left: 150, top: 6 }}
-        className="absolute flex h-[230px] w-[170px] flex-col gap-2.5 rounded-xl bg-marker p-4 text-ink shadow-[0_18px_36px_rgb(10_2_22_/_0.5)]"
-      >
-        <span className="text-sm font-bold">{t.risks}</span>
-        <span className="block h-2 rounded bg-ink/20" />
-        <span className="mt-2 font-doc text-[13px] leading-snug">
-          {lang === "id"
-            ? "Penerima yang menolak wajib membayar ganti rugi sebesar"
-            : "Recipients who refuse must pay compensation of"}
-        </span>
-        <span className="-mx-1 -rotate-3 self-start rounded-full border-[3px] border-risk px-2 py-1 font-doc text-base font-semibold">
-          {lang === "id" ? "Rp50.000.000" : "IDR 50,000,000"}
-        </span>
-        <span className="mt-auto rounded-md bg-white px-2 py-1 text-center text-xs font-bold text-risk">
-          {t.exampleCaption}
-        </span>
       </div>
     </div>
   );
