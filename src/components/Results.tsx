@@ -523,7 +523,7 @@ function Files({ t, ex, show }: { t: Dict; ex: Explained; show: Show }) {
       )}
       <ul className="grid gap-4 xl:grid-cols-2">
         {rules.map((r, i) => (
-          <FileRuleCard key={i} rule={r} t={t} onShow={() => show(r, "step")} />
+          <FileRuleCard key={`${ex.lang}-${r.page}-${r.span?.start ?? i}`} rule={r} t={t} onShow={() => show(r, "step")} />
         ))}
       </ul>
     </section>
@@ -577,7 +577,7 @@ function FileRuleCard({
           <input
             id={id}
             type="file"
-            className="sr-only"
+            className="peer sr-only"
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f)
@@ -591,7 +591,7 @@ function FileRuleCard({
           />
           <label
             htmlFor={id}
-            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border-2 border-violet px-4 text-sm font-semibold text-violet hover:bg-duty"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border-2 border-violet px-4 text-sm font-semibold text-violet peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet hover:bg-duty"
           >
             {result ? t.checkAnother : t.chooseToCheck}
           </label>
@@ -761,7 +761,7 @@ function Ask({
             send(q);
           }}
         >
-          <label htmlFor="question" className="sr-only">
+          <label htmlFor="question" className="peer sr-only">
             {t.askPlaceholder}
           </label>
           <input

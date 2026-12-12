@@ -492,7 +492,7 @@ function Home({
                   type="file"
                   multiple
                   accept={ACCEPT.join(",")}
-                  className="sr-only"
+                  className="peer sr-only"
                   onChange={(e) => {
                     if (e.target.files) addFiles(e.target.files);
                     e.target.value = "";
@@ -500,7 +500,7 @@ function Home({
                 />
                 <label
                   htmlFor="file"
-                  className="inline-flex min-h-12 cursor-pointer items-center rounded-xl border-2 border-violet bg-white px-6 font-semibold text-violet hover:bg-duty"
+                  className="inline-flex min-h-12 cursor-pointer items-center rounded-xl border-2 border-violet bg-white px-6 font-semibold text-violet peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-violet hover:bg-duty"
                 >
                   {files.length ? t.addMore : t.choose}
                 </label>
