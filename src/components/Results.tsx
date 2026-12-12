@@ -123,7 +123,6 @@ export default function Results({
       </aside>
 
       <main
-        dir={lang === "ar" ? "rtl" : "ltr"}
         className={`order-1 min-w-0 lg:order-2 ${switching ? "opacity-50" : ""}`}
         aria-busy={switching}
       >
@@ -135,8 +134,13 @@ export default function Results({
             {retryIn > 0 ? t.retrying(retryIn) : t.langSwitching}
           </p>
         )}
-        <p className="text-sm font-semibold text-mute">{ex.doc_kind}</p>
-        <h1 className="mt-1 font-display text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl">
+        <p dir="auto" className="text-sm font-semibold text-mute">
+          {ex.doc_kind}
+        </p>
+        <h1
+          dir="auto"
+          className="mt-1 font-display text-4xl leading-tight font-extrabold tracking-tight sm:text-5xl"
+        >
           {ex.doc_title}
         </h1>
         {source && (
@@ -193,11 +197,19 @@ export default function Results({
           show={show}
         />
 
-        <Compare t={t} lang={lang} pages={pages} retryIn={retryIn} onShow={(c) => show(c, "plain")} />
+        <Compare
+          t={t}
+          lang={lang}
+          pages={pages}
+          retryIn={retryIn}
+          onShow={(c) => show(c, "plain")}
+        />
 
         <section className="mt-10 rounded-2xl bg-duty p-6">
           <h2 className="font-display text-xl font-extrabold">{t.askPro}</h2>
-          <p className="mt-2 leading-relaxed">{ex.ask_a_professional}</p>
+          <p dir="auto" className="mt-2 leading-relaxed">
+            {ex.ask_a_professional}
+          </p>
         </section>
 
         <p className="mt-6 text-sm text-mute">
@@ -321,7 +333,7 @@ function Summary({ t, lang, ex }: { t: Dict; lang: Lang; ex: Explained }) {
         className={`rounded-2xl bg-white p-6 ${simple ? "text-2xl leading-relaxed" : "text-lg leading-relaxed"}`}
       >
         {lines.map((l, i) => (
-          <p key={i} className={i ? "mt-3" : ""}>
+          <p key={i} dir="auto" className={i ? "mt-3" : ""}>
             {l}
           </p>
         ))}
@@ -371,7 +383,9 @@ function Facts({
               <ul className="mt-3 space-y-3">
                 {items.map((f, i) => (
                   <li key={i} className="rounded-xl bg-white p-4">
-                    <p className="text-sm font-semibold text-mute">{f.label}</p>
+                    <p dir="auto" className="text-sm font-semibold text-mute">
+                      {f.label}
+                    </p>
                     {f.date && (
                       <p className="mt-1 font-display text-2xl font-extrabold">
                         {formatDate(f.date, lang)}
@@ -382,7 +396,9 @@ function Facts({
                         {formatAmount(f.amount, f.currency, lang)}
                       </p>
                     )}
-                    <p className="mt-1 leading-relaxed">{f.value}</p>
+                    <p dir="auto" className="mt-1 leading-relaxed">
+                      {f.value}
+                    </p>
                     {f.date && (
                       <CalendarLinks
                         t={t}
@@ -485,6 +501,7 @@ function Steps({
                   className="mt-1 size-6 shrink-0 accent-ok"
                 />
                 <span
+                  dir="auto"
                   className={`text-lg leading-snug ${on ? "text-mute line-through" : ""}`}
                 >
                   {s.task}
@@ -527,7 +544,12 @@ function Files({ t, ex, show }: { t: Dict; ex: Explained; show: Show }) {
       )}
       <ul className="grid gap-4 xl:grid-cols-2">
         {rules.map((r, i) => (
-          <FileRuleCard key={`${ex.lang}-${r.page}-${r.span?.start ?? i}`} rule={r} t={t} onShow={() => show(r, "step")} />
+          <FileRuleCard
+            key={`${ex.lang}-${r.page}-${r.span?.start ?? i}`}
+            rule={r}
+            t={t}
+            onShow={() => show(r, "step")}
+          />
         ))}
       </ul>
     </section>
@@ -552,7 +574,9 @@ function FileRuleCard({
   const id = `rule-${rule.page}-${rule.span?.start ?? rule.document.length}`;
   return (
     <li className="flex flex-col rounded-2xl border-2 border-line bg-white p-5">
-      <h3 className="font-display text-xl font-extrabold">{rule.document}</h3>
+      <h3 dir="auto" className="font-display text-xl font-extrabold">
+        {rule.document}
+      </h3>
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         {rule.formats.length > 0 && (
           <>
@@ -572,7 +596,7 @@ function FileRuleCard({
       {rule.other && (
         <p className="mt-3 rounded-lg bg-deadline px-3 py-2 text-sm">
           <span className="font-bold text-warn">{t.checkYourself}:</span>{" "}
-          {rule.other}
+          <span dir="auto">{rule.other}</span>
         </p>
       )}
 
@@ -656,10 +680,15 @@ function Risks({ t, ex, show }: { t: Dict; ex: Explained; show: Show }) {
             >
               {r.level === "high" ? t.highRisk : t.mediumRisk}
             </span>
-            <h3 className="mt-2 font-display text-2xl font-extrabold">
+            <h3
+              dir="auto"
+              className="mt-2 font-display text-2xl font-extrabold"
+            >
               {r.title}
             </h3>
-            <p className="mt-1 text-lg leading-relaxed">{r.why}</p>
+            <p dir="auto" className="mt-1 text-lg leading-relaxed">
+              {r.why}
+            </p>
             <QuoteButton c={r} t={t} onShow={() => show(r, "risk")} />
           </li>
         ))}
@@ -727,7 +756,9 @@ function Ask({
                     {t.docDoesntSay}
                   </p>
                 )}
-                <p className="leading-relaxed">{c.a.answer}</p>
+                <p dir="auto" className="leading-relaxed">
+                  {c.a.answer}
+                </p>
                 {c.a.quotes.map((qt, j) => (
                   <QuoteButton
                     key={j}

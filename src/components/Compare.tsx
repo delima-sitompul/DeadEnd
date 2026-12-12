@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { RequestError, compare, readFile, readLink, shrinkImage } from "@/lib/client";
+import {
+  RequestError,
+  compare,
+  readFile,
+  readLink,
+  shrinkImage,
+} from "@/lib/client";
 import { errorText, type Dict } from "@/lib/i18n";
 import type { Change, Checked, Compared, Lang, Page } from "@/lib/schema";
 
@@ -29,10 +35,16 @@ export default function Compare({ t, lang, pages, retryIn, onShow }: Props) {
     setResult(null);
     try {
       const other = await read();
-      const [oldPages, newPages] = otherIsOlder ? [other, pages] : [pages, other];
+      const [oldPages, newPages] = otherIsOlder
+        ? [other, pages]
+        : [pages, other];
       setResult(await compare(oldPages, newPages, lang));
     } catch (e) {
-      setErr(e instanceof RequestError ? errorText(e.code, e.message, t) : t.errorTitle);
+      setErr(
+        e instanceof RequestError
+          ? errorText(e.code, e.message, t)
+          : t.errorTitle,
+      );
     } finally {
       setBusy(false);
     }
@@ -42,14 +54,22 @@ export default function Compare({ t, lang, pages, retryIn, onShow }: Props) {
     run(async () => {
       const blob = await shrinkImage(f);
       const res = await readFile(blob, f.name, 1);
-      if (!res.readable) throw new RequestError("unreadable", `${t.unreadable} (${res.quality_note})`);
+      if (!res.readable)
+        throw new RequestError(
+          "unreadable",
+          `${t.unreadable} (${res.quality_note})`,
+        );
       return res.pages;
     });
 
   const fromLink = (link: string) =>
     run(async () => {
       const res = await readLink(link);
-      if (!res.readable) throw new RequestError("unreadable", `${t.unreadable} (${res.quality_note})`);
+      if (!res.readable)
+        throw new RequestError(
+          "unreadable",
+          `${t.unreadable} (${res.quality_note})`,
+        );
       return res.pages;
     });
 
@@ -57,7 +77,8 @@ export default function Compare({ t, lang, pages, retryIn, onShow }: Props) {
     run(async () => {
       setOtherIsOlder(true);
       const blob = await fetch(SAMPLE_2026_URL).then((r) => r.blob());
-      return (await readFile(blob, "panduan-beasiswa-contoh-2026.pdf", 1)).pages;
+      return (await readFile(blob, "panduan-beasiswa-contoh-2026.pdf", 1))
+        .pages;
     });
 
   const urlOk = /^https?:\/\/\S+\.\S+/i.test(url.trim());
@@ -67,12 +88,17 @@ export default function Compare({ t, lang, pages, retryIn, onShow }: Props) {
   return (
     <section aria-labelledby="compare">
       <div className="mt-12 mb-4 scroll-mt-20" id="compare">
-        <h2 className="font-display text-3xl font-extrabold tracking-tight">{t.compareTitle}</h2>
+        <h2 className="font-display text-3xl font-extrabold tracking-tight">
+          {t.compareTitle}
+        </h2>
       </div>
       <div className="rounded-2xl bg-white p-5">
         <p className="max-w-2xl leading-relaxed text-mute">{t.compareIntro}</p>
 
-        <fieldset className="mt-4 flex flex-wrap items-center gap-3" disabled={busy}>
+        <fieldset
+          className="mt-4 flex flex-wrap items-center gap-3"
+          disabled={busy}
+        >
           <legend className="sr-only">{t.otherIs}</legend>
           <span className="text-sm font-semibold">{t.otherIs}</span>
           {[true, false].map((older) => (
@@ -82,7 +108,13 @@ export default function Compare({ t, lang, pages, retryIn, onShow }: Props) {
                 otherIsOlder === older ? "border-ink bg-marker" : "border-line"
               }`}
             >
-              <input type="radio" name="older" checked={otherIsOlder === older} onChange={() => setOtherIsOlder(older)} className="accent-ink" />
+              <input
+                type="radio"
+                name="older"
+                checked={otherIsOlder === older}
+                onChange={() => setOtherIsOlder(older)}
+                className="accent-ink"
+              />
               {older ? t.older : t.newer}
             </label>
           ))}
@@ -108,7 +140,7 @@ export default function Compare({ t, lang, pages, retryIn, onShow }: Props) {
             {t.compareFile}
           </label>
           <form
-            className="flex min-w-0 flex-1 gap-2"
+            className="flex min-w-0 flex-[1_1_18rem] gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               if (urlOk && !busy) fromLink(url.trim());
@@ -144,7 +176,10 @@ export default function Compare({ t, lang, pages, retryIn, onShow }: Props) {
         </button>
 
         {busy && (
-          <p role="status" className="mt-4 rounded-lg bg-paper px-4 py-3 font-semibold">
+          <p
+            role="status"
+            className="mt-4 rounded-lg bg-paper px-4 py-3 font-semibold"
+          >
             {retryIn > 0 ? t.retrying(retryIn) : t.comparing}
           </p>
         )}
@@ -157,39 +192,104 @@ export default function Compare({ t, lang, pages, retryIn, onShow }: Props) {
 
       {result && (
         <div className="mt-4 space-y-4" aria-live="polite">
-          <p className="rounded-2xl bg-duty p-5 text-lg leading-relaxed">{result.summary}</p>
-          {result.changes.length === 0 && <p className="rounded-xl bg-white p-5 text-mute">{t.noChanges}</p>}
+          <p
+            dir="auto"
+            className="rounded-2xl bg-duty p-5 text-lg leading-relaxed"
+          >
+            {result.summary}
+          </p>
+          {result.changes.length === 0 && (
+            <p className="rounded-xl bg-white p-5 text-mute">{t.noChanges}</p>
+          )}
           <ul className="space-y-4">
             {result.changes.map((c, i) => (
-              <ChangeCard key={i} c={c} t={t} shownSide={shownSide} onShow={onShow} />
+              <ChangeCard
+                key={i}
+                c={c}
+                t={t}
+                shownSide={shownSide}
+                onShow={onShow}
+              />
             ))}
           </ul>
-          {result.dropped > 0 && <p className="text-sm text-mute">{t.droppedChanges(result.dropped)}</p>}
+          {result.dropped > 0 && (
+            <p className="text-sm text-mute">
+              {t.droppedChanges(result.dropped)}
+            </p>
+          )}
         </div>
       )}
     </section>
   );
 }
 
-function ChangeCard({ c, t, shownSide, onShow }: { c: Change; t: Dict; shownSide: "old" | "new"; onShow: (c: Checked) => void }) {
-  const tone = c.better_or_worse === "worse" ? "border-risk" : c.better_or_worse === "better" ? "border-ok" : "border-line";
+function ChangeCard({
+  c,
+  t,
+  shownSide,
+  onShow,
+}: {
+  c: Change;
+  t: Dict;
+  shownSide: "old" | "new";
+  onShow: (c: Checked) => void;
+}) {
+  const tone =
+    c.better_or_worse === "worse"
+      ? "border-risk"
+      : c.better_or_worse === "better"
+        ? "border-ok"
+        : "border-line";
   const badge =
-    c.better_or_worse === "worse" ? "bg-risk text-white" : c.better_or_worse === "better" ? "bg-ok text-white" : "bg-paper text-ink";
-  const label = c.better_or_worse === "worse" ? t.worse : c.better_or_worse === "better" ? t.better : t.neutral;
+    c.better_or_worse === "worse"
+      ? "bg-risk text-white"
+      : c.better_or_worse === "better"
+        ? "bg-ok text-white"
+        : "bg-paper text-ink";
+  const label =
+    c.better_or_worse === "worse"
+      ? t.worse
+      : c.better_or_worse === "better"
+        ? t.better
+        : t.neutral;
   return (
     <li className={`rounded-2xl border-2 bg-white p-5 ${tone}`}>
       <div className="flex flex-wrap gap-2">
-        <span className={`rounded-md px-2 py-1 text-xs font-bold ${badge}`}>{label}</span>
+        <span className={`rounded-md px-2 py-1 text-xs font-bold ${badge}`}>
+          {label}
+        </span>
         {c.kind !== "changed" && (
-          <span className="rounded-md bg-paper px-2 py-1 text-xs font-bold">{c.kind === "added" ? t.added : t.removed}</span>
+          <span className="rounded-md bg-paper px-2 py-1 text-xs font-bold">
+            {c.kind === "added" ? t.added : t.removed}
+          </span>
         )}
       </div>
-      <h3 className="mt-2 font-display text-2xl font-extrabold">{c.topic}</h3>
-      <p className="mt-1 text-lg leading-relaxed">{c.what_changed}</p>
-      <p className="mt-1 text-mute">{c.why_it_matters}</p>
+      <h3 dir="auto" className="mt-2 font-display text-2xl font-extrabold">
+        {c.topic}
+      </h3>
+      <p dir="auto" className="mt-1 text-lg leading-relaxed">
+        {c.what_changed}
+      </p>
+      <p dir="auto" className="mt-1 text-mute">
+        {c.why_it_matters}
+      </p>
       <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <QuoteSide label={t.before} q={c.old} bg="bg-cons" canShow={shownSide === "old"} t={t} onShow={onShow} />
-        <QuoteSide label={t.after} q={c.new} bg="bg-money" canShow={shownSide === "new"} t={t} onShow={onShow} />
+        <QuoteSide
+          label={t.before}
+          q={c.old}
+          bg="bg-cons"
+          canShow={shownSide === "old"}
+          t={t}
+          onShow={onShow}
+        />
+        <QuoteSide
+          label={t.after}
+          q={c.new}
+          bg="bg-money"
+          canShow={shownSide === "new"}
+          t={t}
+          onShow={onShow}
+        />
       </div>
     </li>
   );
@@ -219,11 +319,19 @@ function QuoteSide({
       <span dir="auto" className="mt-1 block font-doc text-[15px] leading-6">
         {q ? `“${q.quote}”` : "—"}
       </span>
-      {q && canShow && <span className="mt-1 block text-xs font-semibold text-mute">{t.showInDoc}</span>}
+      {q && canShow && (
+        <span className="mt-1 block text-xs font-semibold text-mute">
+          {t.showInDoc}
+        </span>
+      )}
     </>
   );
   return q && canShow ? (
-    <button type="button" onClick={() => onShow(q)} className={`rounded-lg ${bg} p-3 text-left hover:ring-2 hover:ring-violet`}>
+    <button
+      type="button"
+      onClick={() => onShow(q)}
+      className={`rounded-lg ${bg} p-3 text-left hover:ring-2 hover:ring-violet`}
+    >
       {body}
     </button>
   ) : (

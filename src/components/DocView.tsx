@@ -15,31 +15,58 @@ type Props = {
 };
 
 /** The transcribed document, with every quoted line softly marked and the chosen one highlighted. */
-export default function DocView({ pages, spans, active, ring, light, label, note, pageWord }: Props) {
+export default function DocView({
+  pages,
+  spans,
+  active,
+  ring,
+  light,
+  label,
+  note,
+  pageWord,
+}: Props) {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = box.current?.querySelector("[data-active]");
     if (!el || !box.current) return;
     const top =
-      el.getBoundingClientRect().top - box.current.getBoundingClientRect().top + box.current.scrollTop - 120;
+      el.getBoundingClientRect().top -
+      box.current.getBoundingClientRect().top +
+      box.current.scrollTop -
+      120;
     box.current.scrollTo({ top, behavior: "smooth" });
-    if (window.matchMedia("(max-width: 1023px)").matches) el.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (window.matchMedia("(max-width: 1023px)").matches)
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [active]);
 
   return (
     <section aria-label={label} className="flex h-full flex-col">
       <div className="flex items-baseline justify-between gap-3 px-1 pb-3">
-        <h2 className={`font-display text-lg font-semibold ${light ? "text-ink" : "text-white"}`}>{label}</h2>
-        <p className={`text-sm ${light ? "text-ink/80" : "text-soft"}`}>{note}</p>
+        <h2
+          className={`font-display text-lg font-semibold ${light ? "text-ink" : "text-white"}`}
+        >
+          {label}
+        </h2>
+        <p className={`text-sm ${light ? "text-ink/80" : "text-soft"}`}>
+          {note}
+        </p>
       </div>
-      <div ref={box} className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1 pb-6">
+      <div
+        ref={box}
+        className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-1 pb-6"
+      >
         {pages.map((p) => (
           <article
             key={p.page}
             className="rounded-sm bg-white px-7 py-8 font-doc text-[15px] leading-7 text-ink shadow-[0_18px_40px_-18px_rgb(10_2_22_/_0.6)]"
           >
-            <PageText page={p} spans={spans.filter((s) => s.page === p.page)} active={active?.page === p.page ? active : null} ring={ring} />
+            <PageText
+              page={p}
+              spans={spans.filter((s) => s.page === p.page)}
+              active={active?.page === p.page ? active : null}
+              ring={ring}
+            />
             <p className="mt-6 text-right font-sans text-xs text-mute">
               {pageWord} {p.page}
             </p>
@@ -50,7 +77,17 @@ export default function DocView({ pages, spans, active, ring, light, label, note
   );
 }
 
-function PageText({ page, spans, active, ring }: { page: Page; spans: Span[]; active: Span | null; ring: boolean }) {
+function PageText({
+  page,
+  spans,
+  active,
+  ring,
+}: {
+  page: Page;
+  spans: Span[];
+  active: Span | null;
+  ring: boolean;
+}) {
   const parts = (() => {
     const cuts = new Set<number>([0, page.text.length]);
     for (const s of spans) {
@@ -63,9 +100,15 @@ function PageText({ page, spans, active, ring }: { page: Page; spans: Span[]; ac
     }
     // keep the chosen quote in one piece so its highlight or ring is drawn once
     const sorted = [...cuts]
-      .filter((n) => n >= 0 && n <= page.text.length && !(active && n > active.start && n < active.end))
+      .filter(
+        (n) =>
+          n >= 0 &&
+          n <= page.text.length &&
+          !(active && n > active.start && n < active.end),
+      )
       .sort((a, b) => a - b);
-    const out: { text: string; soft: boolean; hot: boolean; first: boolean }[] = [];
+    const out: { text: string; soft: boolean; hot: boolean; first: boolean }[] =
+      [];
     let marked = false;
     for (let i = 0; i < sorted.length - 1; i++) {
       const [a, b] = [sorted[i], sorted[i + 1]];
@@ -85,7 +128,13 @@ function PageText({ page, spans, active, ring }: { page: Page; spans: Span[]; ac
     <div className="whitespace-pre-wrap break-words">
       {parts.map((p, i) =>
         p.hot ? (
-          <mark key={`${i}-${active?.start}`} data-active={p.first ? "" : undefined} className={ring ? "ring-risk text-ink" : "marker marker-live text-ink"}>
+          <mark
+            key={`${i}-${active?.start}`}
+            data-active={p.first ? "" : undefined}
+            className={
+              ring ? "ring-risk text-ink" : "marker marker-live text-ink"
+            }
+          >
             {p.text}
           </mark>
         ) : p.soft ? (
