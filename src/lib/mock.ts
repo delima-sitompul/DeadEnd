@@ -1,5 +1,5 @@
-import type { ChatResult, ExplainResult, Lang, Page, ReadResult } from "./schema";
-import { SAMPLE_PAGES } from "@/samples/guidebook";
+import type { ChatResult, CompareResult, ExplainResult, Lang, Page, ReadResult } from "./schema";
+import { SAMPLE_2026_PAGES, SAMPLE_PAGES } from "@/samples/guidebook";
 
 /**
  * Fixed answers used only when MOCK_AI=true, so the interface can be built and tested
@@ -7,8 +7,15 @@ import { SAMPLE_PAGES } from "@/samples/guidebook";
  * The quotes are written to match the sample guidebook, so code checks still run on them.
  */
 
-export function mockRead(): ReadResult {
-  return { readable: true, quality_note: "Simulated reading of the sample guidebook", pages: SAMPLE_PAGES };
+export function mockRead(base64 = ""): ReadResult {
+  // the 2026 sample PDF names its edition in its metadata
+  const marker = Buffer.from("sample 2026 edition", "utf16le").swap16().toString("hex").toUpperCase();
+  const is2026 = Buffer.from(base64, "base64").toString("latin1").includes(marker);
+  return {
+    readable: true,
+    quality_note: "Simulated reading of the sample guidebook",
+    pages: is2026 ? SAMPLE_2026_PAGES : SAMPLE_PAGES,
+  };
 }
 
 const F = (
@@ -185,4 +192,58 @@ export function mockChat(question: string, lang: Lang, pages: Page[]): ChatResul
   const hit = rules.find((r) => r.words.some((w) => q.includes(w)));
   if (!hit || !pages.length) return { found: false, answer: "", quotes: [] };
   return { found: true, answer: lang === "id" ? hit.id : hit.en, quotes: [{ quote: hit.quote, page: hit.page }] };
+}
+
+export function mockCompare(lang: Lang): CompareResult {
+  void lang;
+  return {
+    summary:
+      "The 2027 edition is stricter than 2026. The deadline is two weeks earlier, quitting now costs a 10% fee within 30 days, and the work commitment doubled with a Rp50,000,000 penalty. The living allowance went up.",
+    changes: [
+      {
+        kind: "changed",
+        topic: "Repayment if you quit",
+        what_changed: "Before: repay within 12 months. Now: repay everything plus a 10% fee within 30 days.",
+        why_it_matters: "Leaving university becomes much more expensive and urgent.",
+        better_or_worse: "worse",
+        old_quote: "wajib mengembalikan dana yang telah diterima dalam waktu 12 bulan",
+        old_page: 3,
+        new_quote: QUOTES.repay,
+        new_page: 3,
+      },
+      {
+        kind: "changed",
+        topic: "Work after graduating",
+        what_changed: "Before: expected to work 1 year. Now: required to work 2 years or pay Rp50,000,000.",
+        why_it_matters: "A soft expectation became a binding duty with a large penalty.",
+        better_or_worse: "worse",
+        old_quote: "penerima diharapkan bekerja di perusahaan mitra Yayasan selama 1 tahun.",
+        old_page: 3,
+        new_quote: QUOTES.penalty,
+        new_page: 3,
+      },
+      {
+        kind: "changed",
+        topic: "Application deadline",
+        what_changed: "Before: 28 February. Now: 14 February, two weeks earlier.",
+        why_it_matters: "You have less time to prepare your files.",
+        better_or_worse: "worse",
+        old_quote: "ditutup pada tanggal 28 Februari 2026 pukul 23.59 WIB",
+        old_page: 2,
+        new_quote: "ditutup pada tanggal 14 Februari 2027 pukul 23.59 WIB",
+        new_page: 2,
+      },
+      {
+        kind: "changed",
+        topic: "Living allowance",
+        what_changed: "Before: Rp1,250,000 a month. Now: Rp1,500,000 a month.",
+        why_it_matters: "You receive Rp3,000,000 more over 12 months.",
+        better_or_worse: "better",
+        old_quote: "Tunjangan biaya hidup sebesar Rp1.250.000 per bulan selama 12 bulan.",
+        old_page: 1,
+        new_quote: "Tunjangan biaya hidup sebesar Rp1.500.000 per bulan selama 12 bulan.",
+        new_page: 1,
+      },
+    ],
+  };
 }

@@ -1,14 +1,16 @@
 /**
  * Builds the demo files from src/samples/guidebook.ts:
- *   public/samples/panduan-beasiswa-contoh.pdf  (3 pages, made-up)
+ *   public/samples/panduan-beasiswa-contoh.pdf       (3 pages, made-up, 2027 edition)
+ *   public/samples/panduan-beasiswa-contoh-2026.pdf  (last year's edition, for "compare versions")
  * Run: node scripts/make-samples.ts
  */
 import { writeFileSync } from "node:fs";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
-import { SAMPLE_PAGES, SAMPLE_TITLE } from "../src/samples/guidebook.ts";
+import { SAMPLE_2026_PAGES, SAMPLE_2026_TITLE, SAMPLE_PAGES, SAMPLE_TITLE } from "../src/samples/guidebook.ts";
 
+async function build(title: string, pages: { page: number; text: string }[], out: string) {
 const doc = await PDFDocument.create();
-doc.setTitle(SAMPLE_TITLE);
+doc.setTitle(title);
 doc.setAuthor("Paham demo (fictional)");
 const regular = await doc.embedFont(StandardFonts.TimesRoman);
 const bold = await doc.embedFont(StandardFonts.TimesRomanBold);
@@ -29,7 +31,7 @@ function wrap(text: string, font: typeof regular, size: number, width: number): 
   return out;
 }
 
-for (const p of SAMPLE_PAGES) {
+for (const p of pages) {
   const page = doc.addPage([W, H]);
   let y = H - M;
   const lines = p.text.split("\n");
@@ -49,7 +51,7 @@ for (const p of SAMPLE_PAGES) {
       y -= size === SIZE ? LEAD : size * 1.5;
     }
   });
-  page.drawText(`Halaman ${p.page} dari ${SAMPLE_PAGES.length}`, {
+  page.drawText(`Halaman ${p.page} dari ${pages.length}`, {
     x: W - M - 90,
     y: 36,
     size: 9,
@@ -58,5 +60,10 @@ for (const p of SAMPLE_PAGES) {
   });
 }
 
-writeFileSync("public/samples/panduan-beasiswa-contoh.pdf", await doc.save());
-console.log("wrote public/samples/panduan-beasiswa-contoh.pdf");
+doc.setSubject(out.includes("2026") ? "DeadEnd sample 2026 edition" : "DeadEnd sample 2027 edition");
+writeFileSync(out, await doc.save({ useObjectStreams: false }));
+console.log("wrote " + out);
+}
+
+await build(SAMPLE_TITLE, SAMPLE_PAGES, "public/samples/panduan-beasiswa-contoh.pdf");
+await build(SAMPLE_2026_TITLE, SAMPLE_2026_PAGES, "public/samples/panduan-beasiswa-contoh-2026.pdf");

@@ -30,6 +30,10 @@ describe("locateQuote", () => {
     expect(loc?.text).toContain("yang telah diterima");
   });
 
+  it("never accepts a close copy whose number differs", () => {
+    expect(locateQuote("Tunjangan biaya hidup sebesar Rp1.250.000 per bulan selama 12 bulan", pages)).toBeNull();
+  });
+
   it("rejects a quote that is not in the document", () => {
     expect(locateQuote("Penerima tidak wajib mengembalikan dana dalam keadaan apa pun", pages)).toBeNull();
   });
@@ -168,5 +172,45 @@ describe("file rules", () => {
     expect(sizeInQuote(2048, "maximum file size 2 MB")).toBe(true);
     expect(sizeInQuote(1024, "ukuran maksimal 1,5 MB")).toBe(false);
     expect(sizeInQuote(1536, "ukuran maksimal 1,5 MB")).toBe(true);
+  });
+});
+
+describe("compare two versions", () => {
+  it("keeps the simulated changes: every quote is in the right version", async () => {
+    const { SAMPLE_2026_PAGES } = await import("@/samples/guidebook");
+    const { mockCompare } = await import("./mock");
+    const { checkCompare } = await import("./verify");
+    const out = checkCompare(mockCompare("en"), SAMPLE_2026_PAGES, pages, "en");
+    expect(out.dropped).toBe(0);
+    expect(out.changes).toHaveLength(4);
+    expect(out.changes[0].better_or_worse).toBe("worse");
+    expect(out.changes.every((c) => c.old?.verified && c.new?.verified)).toBe(true);
+  });
+
+  it("drops a change whose quotes are swapped or invented", async () => {
+    const { SAMPLE_2026_PAGES } = await import("@/samples/guidebook");
+    const { checkCompare } = await import("./verify");
+    const out = checkCompare(
+      {
+        summary: "",
+        changes: [
+          // "after" quote taken from the old version: not in the new one
+          { kind: "changed", topic: "x", what_changed: "x", why_it_matters: "x", better_or_worse: "worse",
+            old_quote: "Tunjangan biaya hidup sebesar Rp1.500.000 per bulan", old_page: 1,
+            new_quote: "Tunjangan biaya hidup sebesar Rp1.250.000 per bulan", new_page: 1 },
+          // invented rule
+          { kind: "added", topic: "y", what_changed: "y", why_it_matters: "y", better_or_worse: "worse",
+            old_quote: null, old_page: null, new_quote: "Penerima wajib membayar biaya pendaftaran sebesar Rp500.000", new_page: 2 },
+          // same sentence in both versions is not a change
+          { kind: "changed", topic: "z", what_changed: "z", why_it_matters: "z", better_or_worse: "neutral",
+            old_quote: "IPK paling rendah 3,25 pada skala 4,00", old_page: 1, new_quote: "IPK paling rendah 3,25 pada skala 4,00", new_page: 1 },
+        ],
+      },
+      SAMPLE_2026_PAGES,
+      pages,
+      "en",
+    );
+    expect(out.changes).toHaveLength(0);
+    expect(out.dropped).toBe(3);
   });
 });

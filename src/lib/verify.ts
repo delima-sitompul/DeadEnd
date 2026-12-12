@@ -1,4 +1,7 @@
 import type {
+  Change,
+  CompareResult,
+  Compared,
   ChatAnswer,
   ChatResult,
   Checked,
@@ -70,13 +73,17 @@ export function locateQuote(quote: string, pages: Page[], hintPage?: number): Lo
 
   // close (the model fixed a typo or dropped a word); windows of the same length, words compared in order
   if (q.length < 4) return null;
+  const qNumbers = q.filter((w) => /\d/.test(w));
   let best: { p: Page; toks: Token[]; i: number; len: number; score: number } | null = null;
   for (const p of ordered) {
     const toks = tokenize(p.text);
     for (const len of [q.length, q.length - 1, q.length + 1]) {
       if (len < 2) continue;
       for (let i = 0; i + len <= toks.length; i++) {
-        const score = lcs(q, toks.slice(i, i + len).map((t) => t.norm)) / Math.max(q.length, len);
+        const window = toks.slice(i, i + len).map((t) => t.norm);
+        // a close match may differ in small words, never in a number
+        if (qNumbers.some((n) => !window.includes(n))) continue;
+        const score = lcs(q, window) / Math.max(q.length, len);
         if (!best || score > best.score) best = { p, toks, i, len, score };
       }
     }
@@ -232,6 +239,41 @@ export function checkFileAgainstRule(file: { name: string; size: number }, rule:
 
 export function formatKb(kb: number): string {
   return kb >= 1024 ? `${(kb / 1024).toFixed(1).replace(/\.0$/, "")} MB` : `${Math.round(kb)} KB`;
+}
+
+/**
+ * A change is shown only if its "before" quote is really in the old version and its "after" quote
+ * is really in the new one (an added rule needs only "after", a removed one only "before").
+ */
+export function checkCompare(raw: CompareResult, oldPages: Page[], newPages: Page[], lang: Lang): Compared {
+  let dropped = 0;
+  const changes: Change[] = [];
+  for (const c of raw.changes) {
+    const before = c.old_quote ? check(c.old_quote, c.old_page ?? 1, oldPages) : null;
+    const after = c.new_quote ? check(c.new_quote, c.new_page ?? 1, newPages) : null;
+    const needOld = c.kind !== "added";
+    const needNew = c.kind !== "removed";
+    if ((needOld && !before?.verified) || (needNew && !after?.verified)) {
+      dropped++;
+      continue;
+    }
+    if (before && after && normalizeWord(before.quote) === normalizeWord(after.quote) && before.quote === after.quote) {
+      dropped++; // identical text in both versions is not a change
+      continue;
+    }
+    changes.push({
+      kind: c.kind,
+      topic: c.topic,
+      what_changed: c.what_changed,
+      why_it_matters: c.why_it_matters,
+      better_or_worse: c.better_or_worse,
+      old: before?.verified ? before : null,
+      new: after?.verified ? after : null,
+    });
+  }
+  const order = { worse: 0, better: 1, neutral: 2 };
+  changes.sort((a, b) => order[a.better_or_worse] - order[b.better_or_worse]);
+  return { lang, summary: raw.summary, changes, dropped };
 }
 
 export const NOT_IN_DOC: Record<Lang, string> = {

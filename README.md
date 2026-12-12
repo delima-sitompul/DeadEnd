@@ -6,7 +6,7 @@ DeadEnd reads a scholarship guidebook or announcement, from a PDF, a photo of ea
 
 - Live app: **https://deadend-beasiswa.vercel.app**
 - Demo video (3 min): **VIDEO_URL**
-- Sample document for judges: [`public/samples/panduan-beasiswa-contoh.pdf`](public/samples/panduan-beasiswa-contoh.pdf) (3 pages, made up) and a photo of its page 3: [`public/samples/foto-halaman-3.jpg`](public/samples/foto-halaman-3.jpg). In the app, **Try the sample guidebook** loads the PDF in one click.
+- Sample document for judges: [`public/samples/panduan-beasiswa-contoh.pdf`](public/samples/panduan-beasiswa-contoh.pdf) (3 pages, made up, 2027 edition) and a photo of its page 3: [`public/samples/foto-halaman-3.jpg`](public/samples/foto-halaman-3.jpg). In the app, **Try the sample guidebook** loads the PDF in one click. Last year's edition for **Compare versions**: [`public/samples/panduan-beasiswa-contoh-2026.pdf`](public/samples/panduan-beasiswa-contoh-2026.pdf) (one click: **Try with last year's sample**).
 
 ## The problem and who it's for
 
@@ -29,7 +29,7 @@ Students come back every scholarship season, and for each new guidebook, announc
 | 6 | Warnings on unusual or risky terms, with the reason | "High risk" or "Worth checking", the reason in plain words, and the quote. |
 | 7 | Not legal/financial/medical advice, and when to ask a professional | A note above the results, and a "When to ask a person" box written for the specific document. |
 
-**Bonus:** add a deadline to Google Calendar or download an `.ics` file; read the summary aloud (Web Speech API, in the chosen language); "Simple words" mode with very short sentences.
+**Bonus (all four from the problem statement):** add a deadline to Google Calendar or download an `.ics` file; read the summary aloud (Web Speech API, in the chosen language); "Simple words" mode with very short sentences; **compare two versions** of a document (for example last year's guidebook against this year's): every change comes with a "before" quote from the old version and an "after" quote from the new one, both checked in code, and is marked better or worse for the reader.
 
 **Going deeper on this one document type: Check my files.** Guidebooks set rules for the files students must submit ("photo, JPG, at most 500 KB"). DeadEnd pulls those rules out, with their quote, and the student attaches the file they plan to send. Code checks the type and size in the browser and says exactly what is wrong ("This is a .png file. The document asks for JPG.", "1.8 MB, the limit is 500 KB"). Conditions software can't check, such as "legalised" or "signed on a duty stamp", are shown as **Check yourself**. The files never leave the device.
 
@@ -55,6 +55,9 @@ transcript ─────► 2. EXPLAIN (Gemini, long context)   ──► summ
 
 question ───────► 4. ASK (Gemini, grounded)           ──► answer + quotes, checked the same way;
                                                           no verified quote → "the document doesn't say"
+
+other version ──► 5. COMPARE (Gemini + code)          ──► changes, each with a quote from the old AND the new version;
+                                                          a change whose quotes are not in both is hidden
 ```
 
 - **Model:** Google Gemini through the `@google/genai` SDK, called only from server routes (`/api/read`, `/api/link`, `/api/explain`, `/api/chat`). The key never reaches the browser. Reading uses minimal thinking and explaining uses low thinking, to keep waits short.
@@ -65,7 +68,7 @@ question ───────► 4. ASK (Gemini, grounded)           ──► 
 
 | What can go wrong | What DeadEnd does |
 |---|---|
-| The model invents or paraphrases a quote | Code searches the transcript for it (exact word match, then a close match of 85%+ of the words). Not found → the item is hidden, and the page says how many were hidden. The reader always sees the document's own words, not the model's copy. |
+| The model invents or paraphrases a quote | Code searches the transcript for it (exact word match, then a close match of 85%+ of the words, which may never differ in a number). Not found → the item is hidden, and the page says how many were hidden. The reader always sees the document's own words, not the model's copy. |
 | The model invents a date or an amount | The date must be a real calendar date whose day and year appear in its quote; the amount's digits must appear in its quote (`Rp6.000.000` = 6000000). Otherwise the number is removed and only the quote is shown. |
 | The chat answers from general knowledge | No verified quote → the answer is replaced with "The document doesn't say. Ask the office that issued it." |
 | The photo is blurry or not a document | The read step returns `readable: false` with a reason, and the app asks for a sharper photo. |
@@ -91,7 +94,8 @@ question ───────► 4. ASK (Gemini, grounded)           ──► 
 4. Ask three questions, for example: "What happens if I quit university?", "Do I have to work after I graduate?", and one the document does not answer: "Can I get a laptop allowance?"
 5. Upload `public/samples/foto-halaman-3.jpg` (a photo of a printed page) and check that it still works.
 6. In **Check my files**, attach any PNG or a large photo to the photo rule and see it flagged.
-7. See **Watch out**: repayment plus 10%, 2 years of required work or Rp50.000.000, use of name and photo forever, rules that can change without notice.
+7. In **Compare versions**, click **Try with last year's sample (2026)** and see what got worse for the student.
+8. See **Watch out**: repayment plus 10%, 2 years of required work or Rp50.000.000, use of name and photo forever, rules that can change without notice.
 
 ## Run it locally
 
@@ -111,7 +115,7 @@ npm run dev                     # http://localhost:3000
 | `GEMINI_MODEL` | Optional. Defaults to `gemini-3.8-flash`, with fallbacks. |
 | `MOCK_AI` | `true` = fixed sample answers for building the UI without a key. A yellow "Simulated results" banner is shown. Leave it `false` in production. |
 
-Other commands: `npm test` (31 tests: quote matching, numbers, dates, file rules, prompt injection, link safety, web-page text, retries, rate limits and fallbacks against a stubbed SDK), `npm run lint`, `npm run build`, `npm run samples` (rebuilds the sample PDF from `src/samples/guidebook.ts`).
+Other commands: `npm test` (35 tests: quote matching, numbers, dates, file rules, version comparison, prompt injection, link safety, web-page text, retries, rate limits and fallbacks against a stubbed SDK), `npm run lint`, `npm run build`, `npm run samples` (rebuilds the sample PDF from `src/samples/guidebook.ts`).
 
 ### Deploy on Vercel
 
@@ -127,13 +131,14 @@ src/app/api/read/route.ts     file → transcript (Gemini vision / PDF)
 src/app/api/explain/route.ts  transcript → explanation, then code checks
 src/app/api/chat/route.ts     question → grounded answer, then code checks
 src/app/api/link/route.ts     pasted link → text (web page) or transcript (PDF, image)
+src/app/api/compare/route.ts  two versions → changes with before/after quotes, then code checks
 src/lib/fetch-url.ts          safe link fetching and web-page-to-text
 src/lib/ai.ts                 prompts, structured calls, retries, model fallback
 src/lib/schema.ts             zod schemas (also turned into the JSON Schema sent to Gemini)
 src/lib/verify.ts             quote, date and amount checks (no AI)
 src/lib/mock.ts               fixed answers for MOCK_AI=true
 src/lib/i18n.ts               interface text (English)
-src/components/               App (upload, progress), Results, DocView (highlighted document)
+src/components/               App (upload, link, progress), Results, DocView (highlighted document), Compare
 src/samples/guidebook.ts      the made-up guidebook text
 scripts/make-samples.ts       builds the sample PDF
 ```

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChatAnswer, Explained, Lang, Page } from "./schema";
+import type { ChatAnswer, Compared, Explained, Lang, Page } from "./schema";
 
 export type ApiError = { error: string; message: string };
 export class RequestError extends Error {
@@ -59,6 +59,9 @@ export const readLink = (url: string) =>
 
 export const explain = (pages: Page[], lang: Lang) =>
   post<Explained>("/api/explain", JSON.stringify({ pages, lang }));
+
+export const compare = (oldPages: Page[], newPages: Page[], lang: Lang) =>
+  post<Compared>("/api/compare", JSON.stringify({ oldPages, newPages, lang }));
 
 export const ask = (pages: Page[], question: string, lang: Lang) =>
   post<ChatAnswer>("/api/chat", JSON.stringify({ pages, question, lang }));

@@ -22,6 +22,7 @@ import {
   type Page,
   type Span,
 } from "@/lib/schema";
+import Compare from "./Compare";
 import DocView from "./DocView";
 
 type Tone =
@@ -97,6 +98,7 @@ export default function Results({
     ["files", t.filesTitle],
     ["risks", t.risks],
     ["ask", t.ask],
+    ["compare", t.compareTitle],
   ] as const;
 
   return (
@@ -190,6 +192,8 @@ export default function Results({
           setChat={setChat}
           show={show}
         />
+
+        <Compare t={t} lang={lang} pages={pages} retryIn={retryIn} onShow={(c) => show(c, "plain")} />
 
         <section className="mt-10 rounded-2xl bg-duty p-6">
           <h2 className="font-display text-xl font-extrabold">{t.askPro}</h2>

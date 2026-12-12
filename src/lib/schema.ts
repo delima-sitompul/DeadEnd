@@ -138,6 +138,28 @@ export const ChatResultSchema = z.object({
 });
 export type ChatResult = z.infer<typeof ChatResultSchema>;
 
+/* ---------- Bonus: compare two versions ---------- */
+
+export const CompareResultSchema = z.object({
+  summary: z.string().describe("Two or three plain sentences on what changed overall and what it means for the reader, in the reader's language"),
+  changes: z
+    .array(
+      z.object({
+        kind: z.enum(["added", "removed", "changed"]),
+        topic: z.string().describe("What the change is about, 2 to 6 words, in the reader's language"),
+        what_changed: z.string().describe("The change in plain words, with the old and new values, in the reader's language"),
+        why_it_matters: z.string().describe("Why this matters to the reader, one sentence, in the reader's language"),
+        better_or_worse: z.enum(["better", "worse", "neutral"]).describe("For the reader: is the new version better, worse or neither"),
+        old_quote: z.string().nullable().describe("Exact words from the OLD version (contiguous, 4 to 30 words); null only when kind is added"),
+        old_page: z.number().int().nullable(),
+        new_quote: z.string().nullable().describe("Exact words from the NEW version (contiguous, 4 to 30 words); null only when kind is removed"),
+        new_page: z.number().int().nullable(),
+      }),
+    )
+    .describe("Every change in meaning between the versions (dates, amounts, rules, rights, duties); ignore pure wording or layout changes"),
+});
+export type CompareResult = z.infer<typeof CompareResultSchema>;
+
 /* ---------- What the browser receives (after code checks) ---------- */
 
 export type Span = { page: number; start: number; end: number };
@@ -168,6 +190,17 @@ export type Explained = {
   ask_a_professional: string;
   dropped: number;
 };
+
+export type Change = {
+  kind: "added" | "removed" | "changed";
+  topic: string;
+  what_changed: string;
+  why_it_matters: string;
+  better_or_worse: "better" | "worse" | "neutral";
+  old: Checked | null;
+  new: Checked | null;
+};
+export type Compared = { lang: Lang; summary: string; changes: Change[]; dropped: number };
 
 export type ChatAnswer = {
   found: boolean;

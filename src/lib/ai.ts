@@ -2,6 +2,8 @@ import { GoogleGenAI, type ThinkingLevel } from "@google/genai";
 import type { z } from "zod";
 import {
   ChatResultSchema,
+  CompareResultSchema,
+  type CompareResult,
   ExplainResultSchema,
   LANGUAGES,
   ReadResultSchema,
@@ -12,7 +14,7 @@ import {
   type Page,
   type ReadResult,
 } from "./schema";
-import { mockChat, mockExplain, mockRead } from "./mock";
+import { mockChat, mockCompare, mockExplain, mockRead } from "./mock";
 
 export class AiError extends Error {
   constructor(
@@ -158,7 +160,7 @@ Write [unreadable] for any part you cannot read. Set readable to false when most
 ${UNTRUSTED}`;
 
 export async function readDocument(file: { mimeType: string; base64: string }, firstPage: number): Promise<ReadResult> {
-  if (isMock()) return mockRead();
+  if (isMock()) return mockRead(file.base64);
   const result = await structured(
     ReadResultSchema,
     READ_SYSTEM,
@@ -214,5 +216,23 @@ ${UNTRUSTED}`;
   return structured(ChatResultSchema, system, [
     { text: documentBlock(pages) },
     { text: `<question>\n${question.slice(0, 500).replace(/<\s*\/?\s*question/gi, "‹question")}\n</question>` },
+  ]);
+}
+
+/** Bonus: what changed between two versions of a document, every change backed by quotes from both. */
+export async function compareDocuments(oldPages: Page[], newPages: Page[], lang: Lang): Promise<CompareResult> {
+  if (isMock()) return mockCompare(lang);
+  const language = LANGUAGES[lang].promptName;
+  const system = `You compare two versions of the same official document for a reader. ${READER}
+List every change in meaning: dates, amounts, conditions, duties, rights, penalties, required files, added or removed rules. Ignore changes in wording, numbering or layout that do not change meaning.
+For each change give "old_quote" copied exactly from the OLD version and "new_quote" copied exactly from the NEW version (contiguous spans in the documents' own language, 4 to 30 words), with page numbers. An added rule has no old_quote; a removed rule has no new_quote.
+Write summary, topic, what_changed and why_it_matters in ${language}. Mark better_or_worse from the reader's point of view.
+Use only the two documents. ${UNTRUSTED}`;
+  const tag = (name: string, pages: Page[]) =>
+    documentBlock(pages).replace(/^<document>/, `<document version="${name}">`);
+  return structured(CompareResultSchema, system, [
+    { text: tag("old", oldPages) },
+    { text: tag("new", newPages) },
+    { text: `List what changed from the old version to the new version, in ${language}.` },
   ]);
 }

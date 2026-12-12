@@ -65,3 +65,27 @@ Jakarta, 20 November 2026
 Ketua Yayasan Lentera Bakti (nama fiktif)`,
   },
 ];
+
+/**
+ * Last year's made-up edition (2026), for the "compare two versions" demo. It differs from the 2027 edition in
+ * the deadline, the living allowance, the photo size, the repayment fee, the work commitment and the photo clause.
+ */
+const EDITS_2026: [string, string][] = [
+  ["Tahun 2027", "Tahun 2026"],
+  ["Nomor: 014/YLB/PB/XI/2026", "Nomor: 011/YLB/PB/XI/2025"],
+  ["sebesar Rp1.500.000 per bulan selama 12 bulan", "sebesar Rp1.250.000 per bulan selama 12 bulan"],
+  ["dibuka pada tanggal 5 Januari 2027 dan ditutup pada tanggal 14 Februari 2027 pukul 23.59 WIB", "dibuka pada tanggal 5 Januari 2026 dan ditutup pada tanggal 28 Februari 2026 pukul 23.59 WIB"],
+  ["pada tanggal 1 Maret 2027", "pada tanggal 16 Maret 2026"],
+  ["pada tanggal 15 Maret 2027 sampai 19 Maret 2027", "pada tanggal 30 Maret 2026 sampai 3 April 2026"],
+  ["dalam format JPG, paling besar 500 KB", "dalam format JPG atau PNG, paling besar 1 MB"],
+  ["wajib mengembalikan seluruh dana yang telah diterima ditambah biaya administrasi sebesar 10% dalam waktu 30 hari", "wajib mengembalikan dana yang telah diterima dalam waktu 12 bulan"],
+  ["penerima wajib bekerja di perusahaan mitra Yayasan selama 2 tahun. Penerima yang menolak wajib membayar ganti rugi sebesar Rp50.000.000.", "penerima diharapkan bekerja di perusahaan mitra Yayasan selama 1 tahun."],
+  ["b. Yayasan berhak menggunakan nama, foto, dan cerita penerima untuk keperluan promosi tanpa batas waktu dan tanpa imbalan.\n", "b. Yayasan dapat menggunakan nama penerima dalam laporan tahunan dengan persetujuan penerima.\n"],
+  ["Jakarta, 20 November 2026", "Jakarta, 18 November 2025"],
+];
+
+export const SAMPLE_2026_TITLE = "Panduan Beasiswa Lentera Bakti 2026 (contoh fiktif, edisi lama)";
+export const SAMPLE_2026_PAGES: { page: number; text: string }[] = SAMPLE_PAGES.map((p) => ({
+  page: p.page,
+  text: EDITS_2026.reduce((t, [from, to]) => t.replace(from, to), p.text),
+}));
