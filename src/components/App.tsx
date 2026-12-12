@@ -293,6 +293,7 @@ export default function App() {
       {stage === "home" && (
         <Home
           t={t}
+          lang={lang}
           files={files}
           setFiles={setFiles}
           addFiles={addFiles}
@@ -383,6 +384,7 @@ function LangSwitch({
 
 function Home({
   t,
+  lang,
   files,
   setFiles,
   addFiles,
@@ -395,6 +397,7 @@ function Home({
   onForeignSample,
 }: {
   t: Dict;
+  lang: Lang;
   files: File[];
   setFiles: (f: File[]) => void;
   addFiles: (f: FileList | File[]) => void;
@@ -421,7 +424,7 @@ function Home({
           <p className="mt-5 max-w-xl text-base leading-relaxed text-soft sm:mt-6 sm:text-lg">
             {t.heroBody}
           </p>
-          <DocFan t={t} />
+          <DocFan t={t} lang={lang} />
         </div>
 
         <section
@@ -607,7 +610,7 @@ function Home({
 }
 
 /** Five coloured pages, one per thing DeadEnd pulls out; the front one shows a risky line circled in red. */
-function DocFan({ t }: { t: Dict }) {
+function DocFan({ t, lang }: { t: Dict; lang: Lang }) {
   const cards = [
     { label: t.deadlines, bg: "bg-tangerine", x: 0, y: 44, r: -14 },
     { label: t.amounts, bg: "bg-mint", x: 70, y: 22, r: -7 },
@@ -645,10 +648,12 @@ function DocFan({ t }: { t: Dict }) {
         <span className="text-sm font-bold">{t.risks}</span>
         <span className="block h-2 rounded bg-ink/20" />
         <span className="mt-2 font-doc text-[13px] leading-snug">
-          Recipients who refuse must pay compensation of
+          {lang === "id"
+            ? "Penerima yang menolak wajib membayar ganti rugi sebesar"
+            : "Recipients who refuse must pay compensation of"}
         </span>
         <span className="-mx-1 -rotate-3 self-start rounded-full border-[3px] border-risk px-2 py-1 font-doc text-base font-semibold">
-          IDR 50,000,000
+          {lang === "id" ? "Rp50.000.000" : "IDR 50,000,000"}
         </span>
         <span className="mt-auto rounded-md bg-white px-2 py-1 text-center text-xs font-bold text-risk">
           {t.exampleCaption}
