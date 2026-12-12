@@ -154,7 +154,7 @@ src/lib/ai.ts                 prompts, structured calls, retries, model fallback
 src/lib/schema.ts             zod schemas (also turned into the JSON Schema sent to Gemini)
 src/lib/verify.ts             quote, date and amount checks (no AI)
 src/lib/mock.ts               fixed answers for MOCK_AI=true
-src/lib/i18n.ts               interface text (English)
+src/lib/i18n.ts, i18n-more.ts interface text in all 8 languages (English by default)
 src/components/               App (upload, link, progress), Results, DocView (highlighted document), Compare
 src/samples/guidebook-en.ts   the made-up guidebook in English (2027 and 2026 editions)
 src/samples/guidebook.ts      the same guidebook in Indonesian, for the "another language" test

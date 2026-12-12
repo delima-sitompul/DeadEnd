@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   RequestError,
   explain as explainApi,
@@ -12,7 +12,7 @@ import {
   shrinkImage,
   wipe,
 } from "@/lib/client";
-import { UI, errorText, type Dict } from "@/lib/i18n";
+import { dictFor, errorText, type Dict } from "@/lib/i18n";
 import {
   LANGUAGES,
   type ChatAnswer,
@@ -33,7 +33,7 @@ export const SAMPLES = {
 
 export default function App() {
   const [lang, setLang] = useState<Lang>("en");
-  const t = UI;
+  const t = dictFor(lang);
   const [stage, setStage] = useState<Stage>("home");
   const [files, setFiles] = useState<File[]>([]);
   const [keep, setKeep] = useState(false);
@@ -49,6 +49,10 @@ export default function App() {
   const [inputError, setInputError] = useState("");
   const [retryIn, setRetryIn] = useState(0);
   const [source, setSource] = useState("");
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   useEffect(() => {
     onRetry(setRetryIn);
@@ -97,50 +101,47 @@ export default function App() {
   };
 
   /** Reads the document (files or a link), then explains it. */
-  const run = useCallback(
-    async (
-      read: () => Promise<{ pages: Page[]; sim: boolean; source?: string }>,
-      language: Lang,
-    ) => {
-      const tt = UI;
-      setStage("reading");
-      setStep(0);
-      setError("");
-      setNotice("");
-      setChat([]);
-      setDone([]);
-      try {
-        const { pages: all, sim, source: from } = await read();
-        setPages(all);
-        setSource(from ?? "");
-        setStep(1);
-        const ex = await explainApi(all, language);
-        setStep(2);
-        await new Promise((r) => setTimeout(r, 450));
-        setExplained(ex);
-        setSimulated(sim || !!ex.simulated);
-        setStage("results");
-        window.scrollTo({ top: 0 });
-      } catch (e) {
-        setError(e instanceof RequestError ? messageFor(e, tt) : tt.errorTitle);
-        setStage("error");
-      }
-    },
-    [],
-  );
+  const run = async (
+    read: () => Promise<{ pages: Page[]; sim: boolean; source?: string }>,
+    language: Lang,
+  ) => {
+    const tt = dictFor(language);
+    setStage("reading");
+    setStep(0);
+    setError("");
+    setNotice("");
+    setChat([]);
+    setDone([]);
+    try {
+      const { pages: all, sim, source: from } = await read();
+      setPages(all);
+      setSource(from ?? "");
+      setStep(1);
+      const ex = await explainApi(all, language);
+      setStep(2);
+      await new Promise((r) => setTimeout(r, 450));
+      setExplained(ex);
+      setSimulated(sim || !!ex.simulated);
+      setStage("results");
+      window.scrollTo({ top: 0 });
+    } catch (e) {
+      setError(e instanceof RequestError ? messageFor(e, tt) : tt.errorTitle);
+      setStage("error");
+    }
+  };
 
   const readFiles = (list: File[]) => async () => {
     const all: Page[] = [];
     let sim = false;
     for (const f of list) {
       const blob = await shrinkImage(f);
-      if (blob.size > MAX_BYTES) throw new RequestError("file_size", UI.tooBig);
+      if (blob.size > MAX_BYTES) throw new RequestError("file_size", t.tooBig);
       const res = await readFile(blob, f.name, all.length + 1);
       sim ||= !!res.simulated;
       if (!res.readable)
         throw new RequestError(
           "unreadable",
-          `${UI.unreadable} (${res.quality_note})`,
+          `${t.unreadable} (${res.quality_note})`,
         );
       all.push(...res.pages);
     }
@@ -152,7 +153,7 @@ export default function App() {
     if (!res.readable)
       throw new RequestError(
         "unreadable",
-        `${UI.unreadable} (${res.quality_note})`,
+        `${t.unreadable} (${res.quality_note})`,
       );
     return { pages: res.pages, sim: !!res.simulated, source: res.source };
   };
@@ -177,7 +178,11 @@ export default function App() {
       setExplained(ex);
       setDone([]);
     } catch (e) {
-      setNotice(e instanceof RequestError ? messageFor(e, UI) : UI.errorTitle);
+      setNotice(
+        e instanceof RequestError
+          ? messageFor(e, dictFor(next))
+          : dictFor(next).errorTitle,
+      );
     } finally {
       setSwitching(false);
     }
@@ -198,7 +203,11 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div
+      className="min-h-screen"
+      dir={lang === "ar" ? "rtl" : "ltr"}
+      lang={lang}
+    >
       <header className="on-dark bg-plum text-white print:hidden">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">

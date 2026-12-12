@@ -1,3 +1,5 @@
+import { MORE } from "./i18n-more";
+import type { Lang } from "./schema";
 
 const en = {
   tagline: "Find the dead end in a scholarship guidebook",
@@ -129,8 +131,12 @@ const en = {
 
 type Dict = typeof en;
 
-/** The interface is in English; the reader picks the language of the explanation. */
+/** English is the default interface; picking a language switches the interface and the explanation. */
 export const UI: Dict = en;
+
+export function dictFor(lang: Lang): Dict {
+  return lang === "en" ? en : MORE[lang];
+}
 
 /** Interface text for an error code from the server, falling back to the server's message. */
 export function errorText(code: string, message: string, t: Dict): string {

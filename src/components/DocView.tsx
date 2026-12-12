@@ -125,7 +125,7 @@ function PageText({
   })();
 
   return (
-    <div className="whitespace-pre-wrap break-words">
+    <div dir="auto" className="whitespace-pre-wrap break-words">
       {parts.map((p, i) =>
         p.hot ? (
           <mark
