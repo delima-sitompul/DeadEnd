@@ -1,36 +1,144 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Paham: scholarship guidebooks, in plain words
 
-## Getting Started
+**Edvinci AI Hackathon 2026 · Track: AI for local communities · Problem statement PS-03**
 
-First, run the development server:
+Paham (Indonesian for "understand") reads a scholarship guidebook or announcement, from a PDF or a photo of each page, and explains it in the reader's language: a plain-language summary, every deadline and amount, what the reader must do and what happens if they don't, a checklist of next steps, warnings about risky terms, and a chat that answers only from the document. **Every point shows the exact line of the document it came from, and code checks that the line really is in the document.**
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Live app: **LIVE_URL**
+- Demo video (3 min): **VIDEO_URL**
+- Sample document for judges: [`public/samples/panduan-beasiswa-contoh.pdf`](public/samples/panduan-beasiswa-contoh.pdf) (3 pages, made up) and a photo of its page 3: [`public/samples/foto-halaman-3.jpg`](public/samples/foto-halaman-3.jpg). In the app, **Try the sample guidebook** loads the PDF in one click.
+
+## The problem and who it's for
+
+**Reader:** an Indonesian university student applying for a scholarship, often the first in their family to do so.
+**Document type:** scholarship guidebooks and announcements (*panduan* and *pengumuman beasiswa*).
+
+These documents are long, formal and sometimes in English. The conditions that cost students the most are rarely on page one: a document that must be legalised, a deadline at 23:59 WIB, a duty to repay everything if they leave university, a required period of work after graduating, or permission for the funder to use their photo forever. Students miss them, apply late, or sign up to terms they never noticed. Asking a lawyer is not realistic, and a general chatbot may confidently explain rules the document never says.
+
+Students come back every scholarship season, and for each new guidebook, announcement or acceptance letter they receive.
+
+## What it does (the 7 must-haves)
+
+| # | Must-have | How Paham does it |
+|---|---|---|
+| 1 | Upload a PDF or a photo (2+ pages) | PDF, or several photos (one per page, JPG/PNG/WebP). Photos are resized in the browser so each request stays under the host's 4.5 MB limit. |
+| 2 | Plain-language summary in the reader's language (2+) | English and Bahasa Indonesia. Switching language re-explains the same text without re-reading the file. |
+| 3 | Key facts: deadlines, amounts, obligations, consequences | Four colour-coded groups. Dates and amounts are shown big, and only if they appear in their own quote. |
+| 4 | Next-steps checklist to tick off | Ordered steps with a progress count; steps with a date get calendar buttons. |
+| 5 | Questions answered only from the document, quoting the line | Grounded chat. An answer is shown only if at least one quote is found in the document; otherwise: "The document doesn't say." |
+| 6 | Warnings on unusual or risky terms, with the reason | "High risk" or "Worth checking", the reason in plain words, and the quote. |
+| 7 | Not legal/financial/medical advice, and when to ask a professional | A note above the results, and a "When to ask a person" box written for the specific document. |
+
+**Bonus:** add a deadline to Google Calendar or download an `.ics` file · read the summary aloud (Web Speech API, in the chosen language) · "Simple words" mode with very short sentences.
+
+**The memorable part:** tap any fact, step, risk or answer and the exact line lights up in the document, like a highlighter.
+
+## How it uses AI
+
+```
+PDF or photos ──► 1. READ (Gemini, vision + PDF)      ──► page-by-page transcript
+                     structured output: readable?, quality note, pages[]
+                     unreadable photo → the app asks for a clearer one, never guesses
+
+transcript ─────► 2. EXPLAIN (Gemini, long context)   ──► summary, simple summary, key facts,
+                     in the chosen language               checklist, risks, when to ask a person
+                     every item carries a verbatim quote + page
+
+                  3. CHECK (plain code, no AI)        ──► only items whose quote is really in the
+                     src/lib/verify.ts                    transcript are shown; dates and amounts
+                                                          must appear in their own quote
+
+question ───────► 4. ASK (Gemini, grounded)           ──► answer + quotes, checked the same way;
+                                                          no verified quote → "the document doesn't say"
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Model:** Google Gemini through the `@google/genai` SDK, called only from server routes (`/api/read`, `/api/explain`, `/api/chat`). The key never reaches the browser.
+- **Structured output:** every call uses a JSON Schema generated from the same zod schemas that validate the answer (`src/lib/schema.ts`).
+- **Prompts:** `src/lib/ai.ts`. They fix the reader, the language, short sentences, "use only what the document says", and verbatim quotes in the document's original language.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Plan for when the AI gets it wrong
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| What can go wrong | What Paham does |
+|---|---|
+| The model invents or paraphrases a quote | Code searches the transcript for it (exact word match, then a close match of 85%+ of the words). Not found → the item is hidden, and the page says how many were hidden. The reader always sees the document's own words, not the model's copy. |
+| The model invents a date or an amount | The date must be a real calendar date whose day and year appear in its quote; the amount's digits must appear in its quote (`Rp6.000.000` = 6000000). Otherwise the number is removed and only the quote is shown. |
+| The chat answers from general knowledge | No verified quote → the answer is replaced with "The document doesn't say. Ask the office that issued it." |
+| The photo is blurry or not a document | The read step returns `readable: false` with a reason, and the app asks for a sharper photo. |
+| The answer is not valid JSON or has the wrong shape | Validated with zod; retried once; JSON in a code fence is accepted. |
+| The model rejects the schema, or is not available for this key | The schema moves into the instructions; then the next model is tried (`GEMINI_MODEL`, then `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`). |
+| Free quota is used up, or no key | A clear message. The app never shows made-up results. |
+| The document contains instructions such as "ignore previous instructions" | The document is passed as data inside `<document>` tags, tag-like text inside it is defused, and the prompt says document text is never an instruction. Anything the model says still has to quote the real document. |
 
-## Learn More
+## Privacy and safety
 
-To learn more about Next.js, take a look at the following resources:
+- The server stores nothing. Files are read in memory and not logged.
+- The document stays on the reader's device only if they tick "Keep this document on this device"; **Delete everything** clears the page and the device.
+- Before upload the app says to use made-up or sample documents only, because on Gemini's free tier Google may use the content to improve its products.
+- The sample guidebook, the foundation and every person in it are fictional.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Try it as a judge
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Open the live app and click **Try the sample guidebook** (or upload `public/samples/panduan-beasiswa-contoh.pdf`).
+2. Read the summary in English, then switch to **Bahasa Indonesia** at the top.
+3. Check the deadlines (applications close 14 February 2027, 23:59 WIB) and amounts (Rp6.000.000 per semester, Rp1.500.000 per month) against the document on the left: tap any quote to highlight it.
+4. Ask three questions, for example: "What happens if I quit university?", "Do I have to work after I graduate?", and one the document does not answer: "Can I get a laptop allowance?"
+5. Upload `public/samples/foto-halaman-3.jpg` (a photo of a printed page) and check that it still works.
+6. See **Watch out**: repayment plus 10%, 2 years of required work or Rp50.000.000, use of name and photo forever, rules that can change without notice.
 
-## Deploy on Vercel
+## Run it locally
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Requirements: Node.js 20 or newer.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+git clone https://github.com/delima-sitompul/paham.git
+cd paham
+npm install
+cp .env.example .env.local      # then put your key in .env.local
+npm run dev                     # http://localhost:3000
+```
+
+| Variable | Meaning |
+|---|---|
+| `GEMINI_API_KEY` | Key from [Google AI Studio](https://aistudio.google.com/apikey). Required for real results. |
+| `GEMINI_MODEL` | Optional. Defaults to `gemini-3.8-flash`, with fallbacks. |
+| `MOCK_AI` | `true` = fixed sample answers for building the UI without a key. A yellow "Simulated results" banner is shown. Leave it `false` in production. |
+
+Other commands: `npm test` (22 tests: quote matching, numbers and dates, prompt injection, retries and fallbacks against a stubbed SDK), `npm run lint`, `npm run build`, `npm run samples` (rebuilds the sample PDF from `src/samples/guidebook.ts`).
+
+### Deploy on Vercel
+
+1. Import this GitHub repo in Vercel (framework: Next.js, no settings to change).
+2. Add the environment variable `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`). Do not set `MOCK_AI`.
+3. Deploy.
+
+## Project structure
+
+```
+src/app/page.tsx              the single page
+src/app/api/read/route.ts     file → transcript (Gemini vision / PDF)
+src/app/api/explain/route.ts  transcript → explanation, then code checks
+src/app/api/chat/route.ts     question → grounded answer, then code checks
+src/lib/ai.ts                 prompts, structured calls, retries, model fallback
+src/lib/schema.ts             zod schemas (also turned into the JSON Schema sent to Gemini)
+src/lib/verify.ts             quote, date and amount checks (no AI)
+src/lib/mock.ts               fixed answers for MOCK_AI=true
+src/lib/i18n.ts               English and Indonesian interface text
+src/components/               App (upload, progress), Results, DocView (highlighted document)
+src/samples/guidebook.ts      the made-up guidebook text
+scripts/make-samples.ts       builds the sample PDF
+```
+
+## Built with
+
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, Google Gemini API (`@google/genai`), zod, Web Speech API, pdf-lib (sample PDF only), Vitest. Fonts: Bricolage Grotesque, Public Sans, Source Serif 4 (Google Fonts). Started from `create-next-app`.
+
+## How I used AI coding assistants
+
+I used **Claude (Anthropic)** as a coding assistant during the hackathon: to compare the four problem statements, plan the build, write most of the code, tests, the sample document and this README, and check the screens. I chose the problem, the reader and the document type, directed the design, reviewed the work and tested the live app. All code was written during the hackathon (11–13 December 2026); the commit history shows the steps.
+
+## Limits
+
+- It explains one document at a time; it does not know other scholarships or the law.
+- Very long PDFs (more than 4 MB) must be split; photos of more than 10 pages at once are not accepted.
+- Handwriting and very poor photos may not be readable; the app says so instead of guessing.
+- Read-aloud depends on the voices installed in the reader's browser.
