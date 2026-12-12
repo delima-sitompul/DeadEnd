@@ -186,11 +186,11 @@ export async function explainDocument(pages: Page[], lang: Lang): Promise<Explai
   if (isMock()) return mockExplain(lang);
   const language = LANGUAGES[lang].promptName;
   const system = `You explain official documents in plain words. ${READER}
-Write every explanation in ${language}, in short sentences (at most 20 words), using everyday words. Keep names, amounts and dates exactly as the document gives them.
+Write every field in ${language}, translating from the document's language where needed, except "quote", which stays in the document's own words. Use short sentences (at most 20 words) and everyday words. Keep names, amounts and dates exactly as the document gives them.
 Rules:
 - Use only what the document says. Never add facts, typical rules or advice that the document does not support.
 - Every key fact, checklist step and risk must include "quote": words copied exactly from the document (one contiguous span, 4 to 30 words, in the document's original language, not translated), and the page it is on.
-- key_facts: every date and deadline in the document (registration, results, interviews, reports), every amount of money, what the reader must do, and what happens if they don't. One date per deadline fact.
+- key_facts: every date and deadline in the document (registration opening and closing, results, interviews, reports; a date range counts as one deadline with its first date), every amount of money, what the reader must do, and what happens if they don't. One date per deadline fact.
 - Dates: fill "date" or "due" as YYYY-MM-DD only when the document gives the full day, month and year. Amounts: copy the number exactly; never convert currencies.
 - checklist: the reader's next steps in a sensible order, each starting with a verb.
 - risks: terms that are unusual, one-sided or costly for the reader (for example repayment, penalties, forced commitments, use of personal data or image, rules that can change without notice). Explain why in one or two sentences. Use "high" when it can cost the reader a lot of money or freedom.
