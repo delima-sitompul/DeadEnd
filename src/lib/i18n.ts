@@ -54,7 +54,7 @@ const en = {
   readButton: "Explain my document",
   trySample: "Try the sample guidebook",
   sampleNote: "A made-up, 3-page scholarship guidebook",
-  tryForeignSample: "Or try one written in another language (Indonesian)",
+  tryForeignSample: "Or try a guidebook written in Indonesian, explained in your language",
   explainIn: "Explain in",
   privacy:
     "Use made-up or sample documents only. Files are sent to Google's Gemini AI to be read, and on the free tier Google may use them to improve its products. DeadEnd's server keeps nothing.",
@@ -88,6 +88,8 @@ const en = {
   showInDoc: "Show in document",
   foundIn: "Found in the document,",
   foundHint: "Code checked that these exact words are in the document",
+  translationLabel: "Translation",
+  translationHint: "Translated by AI so you can read it. The original words above are the ones checked against the document.",
   printChecklist: "Save or print",
   fromDoc: "From the document",
   documentText: "Text read from your document",

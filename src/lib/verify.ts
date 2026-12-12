@@ -249,8 +249,12 @@ export function checkCompare(raw: CompareResult, oldPages: Page[], newPages: Pag
   let dropped = 0;
   const changes: Change[] = [];
   for (const c of raw.changes) {
-    const before = c.old_quote ? check(c.old_quote, c.old_page ?? 1, oldPages) : null;
-    const after = c.new_quote ? check(c.new_quote, c.new_page ?? 1, newPages) : null;
+    const before = c.old_quote
+      ? { ...check(c.old_quote, c.old_page ?? 1, oldPages), quote_translation: c.old_quote_translation ?? null }
+      : null;
+    const after = c.new_quote
+      ? { ...check(c.new_quote, c.new_page ?? 1, newPages), quote_translation: c.new_quote_translation ?? null }
+      : null;
     const needOld = c.kind !== "added";
     const needNew = c.kind !== "removed";
     if ((needOld && !before?.verified) || (needNew && !after?.verified)) {
@@ -290,7 +294,9 @@ export const NOT_IN_DOC: Record<Lang, string> = {
 /** A chat answer is shown only if at least one of its quotes is really in the document. */
 export function checkChat(raw: ChatResult, pages: Page[], lang: Lang): ChatAnswer {
   if (!raw.found || !raw.answer.trim()) return { found: false, answer: NOT_IN_DOC[lang], quotes: [] };
-  const quotes = raw.quotes.map((q) => check(q.quote, q.page, pages)).filter((q) => q.verified);
+  const quotes = raw.quotes
+    .map((q) => ({ ...check(q.quote, q.page, pages), quote_translation: q.quote_translation ?? null }))
+    .filter((q) => q.verified);
   if (quotes.length === 0) return { found: false, answer: NOT_IN_DOC[lang], quotes: [] };
   return { found: true, answer: raw.answer, quotes };
 }

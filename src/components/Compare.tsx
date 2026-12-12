@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Translation } from "./Translation";
 import {
   RequestError,
   compare,
@@ -329,6 +330,7 @@ function QuoteSide({
       <span dir="auto" className="mt-1 block font-doc text-[15px] leading-6">
         {q ? `“${q.quote}”` : "—"}
       </span>
+      {q && <Translation c={q} t={t} />}
       {q && canShow && (
         <span className="mt-1 block text-xs font-semibold text-mute">
           {t.showInDoc}

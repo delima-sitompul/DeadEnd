@@ -48,6 +48,13 @@ const quoteFields = {
       "Exact words copied from the document text that support this item: one contiguous span, 4 to 30 words, never paraphrased or translated",
     ),
   page: z.number().int().describe("Page number where the quote appears"),
+  quote_translation: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      "The quote translated into the reader's language, faithfully and completely. null when the document is already in the reader's language",
+    ),
 };
 
 export const ExplainResultSchema = z.object({
@@ -152,8 +159,22 @@ export const CompareResultSchema = z.object({
         better_or_worse: z.enum(["better", "worse", "neutral"]).describe("For the reader: is the new version better, worse or neither"),
         old_quote: z.string().nullable().describe("Exact words from the OLD version (contiguous, 4 to 30 words); null only when kind is added"),
         old_page: z.number().int().nullable(),
+        old_quote_translation: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      "The quote translated into the reader's language, faithfully and completely. null when the document is already in the reader's language",
+    ),
         new_quote: z.string().nullable().describe("Exact words from the NEW version (contiguous, 4 to 30 words); null only when kind is removed"),
         new_page: z.number().int().nullable(),
+        new_quote_translation: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      "The quote translated into the reader's language, faithfully and completely. null when the document is already in the reader's language",
+    ),
       }),
     )
     .describe("Every change in meaning between the versions (dates, amounts, rules, rights, duties); ignore pure wording or layout changes"),
@@ -163,7 +184,14 @@ export type CompareResult = z.infer<typeof CompareResultSchema>;
 /* ---------- What the browser receives (after code checks) ---------- */
 
 export type Span = { page: number; start: number; end: number };
-export type Checked = { quote: string; page: number; span: Span | null; verified: boolean };
+export type Checked = {
+  quote: string;
+  page: number;
+  span: Span | null;
+  verified: boolean;
+  /** AI translation of the quote into the reader's language; not checked by code, labelled as such */
+  quote_translation?: string | null;
+};
 
 export type Fact = Checked & {
   kind: FactKind;

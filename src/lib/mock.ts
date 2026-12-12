@@ -26,8 +26,19 @@ export function mockRead(base64 = ""): ReadResult {
 }
 
 /** The simulated answers quote the Indonesian sample; for the English sample, the same quotes in English. */
-function localize<T>(value: T, pages: Page[]): T {
-  if (!isEnglishSample(pages)) return value;
+function localize<T>(value: T, pages: Page[], lang: Lang = "en"): T {
+  if (!isEnglishSample(pages)) {
+    // Indonesian sample explained in English: add the translation under each quote, as the real AI does
+    if (lang !== "en") return value;
+    return JSON.parse(JSON.stringify(value), (_k, v) => {
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        for (const [q, tk] of [["quote", "quote_translation"], ["old_quote", "old_quote_translation"], ["new_quote", "new_quote_translation"]]) {
+          if (typeof v[q] === "string" && v[q] in EN_QUOTE_FOR) v[tk] = EN_QUOTE_FOR[v[q]];
+        }
+      }
+      return v;
+    });
+  }
   return JSON.parse(JSON.stringify(value), (_k, v) => (typeof v === "string" && v in EN_QUOTE_FOR ? EN_QUOTE_FOR[v] : v));
 }
 
@@ -188,7 +199,7 @@ const MOCK: Partial<Record<Lang, ExplainResult>> & { en: ExplainResult } = {
 };
 
 export function mockExplain(lang: Lang, pages: Page[] = SAMPLE_PAGES): ExplainResult {
-  return localize(structuredClone(MOCK[lang] ?? MOCK.en), pages);
+  return localize(structuredClone(MOCK[lang] ?? MOCK.en), pages, lang);
 }
 
 /** Very small keyword matcher so the simulated chat behaves sensibly in demos without a key. */
@@ -204,12 +215,12 @@ export function mockChat(question: string, lang: Lang, pages: Page[]): ChatResul
   ];
   const hit = rules.find((r) => r.words.some((w) => q.includes(w)));
   if (!hit || !pages.length) return { found: false, answer: "", quotes: [] };
-  return localize({ found: true, answer: lang === "id" ? hit.id : hit.en, quotes: [{ quote: hit.quote, page: hit.page }] }, pages);
+  return localize({ found: true, answer: lang === "id" ? hit.id : hit.en, quotes: [{ quote: hit.quote, page: hit.page }] }, pages, lang);
 }
 
 export function mockCompare(lang: Lang, newPages: Page[] = SAMPLE_PAGES): CompareResult {
   void lang;
-  return localize(compareResult(), newPages);
+  return localize(compareResult(), newPages, lang);
 }
 
 function compareResult(): CompareResult {

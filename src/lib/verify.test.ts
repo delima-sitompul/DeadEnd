@@ -229,3 +229,21 @@ describe("English sample", () => {
     expect(cmp.changes).toHaveLength(4);
   });
 });
+
+describe("quote translations", () => {
+  it("keeps the AI translation next to a checked chat quote, and never checks the translation itself", () => {
+    const pages = [{ page: 1, text: "Pendaftaran ditutup pada tanggal 14 Februari 2027 pukul 23.59 WIB." }];
+    const a = checkChat(
+      {
+        found: true,
+        answer: "Applications close on 14 February 2027.",
+        quotes: [{ quote: "ditutup pada tanggal 14 Februari 2027", page: 1, quote_translation: "closes on 14 February 2027" }],
+      },
+      pages,
+      "en",
+    );
+    expect(a.found).toBe(true);
+    expect(a.quotes[0].quote).toBe("ditutup pada tanggal 14 Februari 2027");
+    expect(a.quotes[0].quote_translation).toBe("closes on 14 February 2027");
+  });
+});

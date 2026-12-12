@@ -1,5 +1,6 @@
 "use client";
 
+import { Translation } from "./Translation";
 import { useEffect, useMemo, useState } from "react";
 import {
   RequestError,
@@ -265,6 +266,7 @@ function QuoteButton({
       >
         “{c.quote}”
       </span>
+      <Translation c={c} t={t} />
       <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs font-semibold text-mute group-hover:text-ink">
         <span className="text-ok" title={t.foundHint}>
           ✓ {t.foundIn} {t.pageShort} {c.page}
