@@ -12,6 +12,7 @@ import {
   shrinkImage,
   wipe,
 } from "@/lib/client";
+import { splitPages } from "@/lib/pages";
 import { dictFor, errorText, type Dict } from "@/lib/i18n";
 import {
   LANGUAGES,
@@ -324,6 +325,9 @@ export default function App() {
           setKeep={setKeep}
           onRead={() => run(readFiles(files), lang)}
           onLink={(url) => run(readFromLink(url), lang)}
+          onText={(text) =>
+            run(async () => ({ pages: splitPages(text), sim: false }), lang)
+          }
           onSample={() => trySample("en")}
           onForeignSample={() => trySample("id")}
         />
@@ -415,6 +419,7 @@ function Home({
   setKeep,
   onRead,
   onLink,
+  onText,
   onSample,
   onForeignSample,
 }: {
@@ -428,10 +433,13 @@ function Home({
   setKeep: (v: boolean) => void;
   onRead: () => void;
   onLink: (url: string) => void;
+  onText: (text: string) => void;
   onSample: () => void;
   onForeignSample: () => void;
 }) {
-  const [mode, setMode] = useState<"file" | "link">("file");
+  const [mode, setMode] = useState<"file" | "link" | "text">("file");
+  const [pasted, setPasted] = useState("");
+  const textOk = pasted.trim().length >= 80;
   const [url, setUrl] = useState("");
   const urlOk = /^https?:\/\/\S+\.\S+/i.test(url.trim());
   const [over, setOver] = useState(false);
@@ -462,18 +470,18 @@ function Home({
           <div
             role="tablist"
             aria-label={t.uploadTitle}
-            className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-paper p-1"
+            className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-paper p-1"
           >
-            {(["file", "link"] as const).map((m) => (
+            {(["file", "link", "text"] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 role="tab"
                 aria-selected={mode === m}
                 onClick={() => setMode(m)}
-                className={`min-h-11 rounded-lg text-sm font-semibold ${mode === m ? "bg-white text-ink shadow" : "text-mute hover:text-ink"}`}
+                className={`min-h-11 rounded-lg px-1 text-sm leading-tight font-semibold ${mode === m ? "bg-white text-ink shadow" : "text-mute hover:text-ink"}`}
               >
-                {m === "file" ? t.tabUpload : t.tabLink}
+                {m === "file" ? t.tabUpload : m === "link" ? t.tabLink : t.tabText}
               </button>
             ))}
           </div>
@@ -507,6 +515,33 @@ function Home({
                 className="mt-5 min-h-14 w-full rounded-xl bg-violet text-lg font-semibold text-white hover:bg-violet-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-mute"
               >
                 {t.linkButton}
+              </button>
+            </form>
+            <form
+              className={`mt-5 flex flex-col [grid-area:1/1] ${mode === "text" ? "" : "invisible"}`}
+              inert={mode !== "text"}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (textOk) onText(pasted.trim());
+              }}
+            >
+              <label htmlFor="pasted" className="font-semibold">
+                {t.textLabel}
+              </label>
+              <textarea
+                id="pasted"
+                value={pasted}
+                onChange={(e) => setPasted(e.target.value.slice(0, 120_000))}
+                placeholder={t.textPlaceholder}
+                className="mt-2 min-h-32 w-full flex-1 resize-none rounded-xl border-2 border-line px-4 py-3 text-sm focus:border-violet focus:outline-none"
+              />
+              <p className="mt-2 text-sm text-mute">{t.textHint}</p>
+              <button
+                type="submit"
+                disabled={!textOk}
+                className="mt-5 min-h-14 w-full rounded-xl bg-violet text-lg font-semibold text-white hover:bg-violet-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-mute"
+              >
+                {t.textButton}
               </button>
             </form>
             <div

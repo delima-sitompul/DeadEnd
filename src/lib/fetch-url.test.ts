@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { checkUrl, htmlToText, isPrivateAddress, splitPages } from "./fetch-url";
 
 describe("links the reader pastes", () => {
@@ -45,5 +45,17 @@ describe("links the reader pastes", () => {
     const pages = splitPages(text, 3500);
     expect(pages.length).toBeGreaterThan(5);
     expect(Math.max(...pages.map((p) => p.text.length))).toBeLessThanOrEqual(3600);
+  });
+});
+
+describe("websites that refuse automatic reading", () => {
+  it("names the refusal and points to Paste text", async () => {
+    vi.resetModules();
+    vi.doMock("node:dns/promises", () => ({ lookup: async () => [{ address: "93.184.216.34", family: 4 }] }));
+    vi.stubGlobal("fetch", async () => new Response("Forbidden", { status: 403 }));
+    const { fetchDocument } = await import("./fetch-url");
+    await expect(fetchDocument("https://example.org/guidelines")).rejects.toMatchObject({ code: "blocked_by_site" });
+    vi.unstubAllGlobals();
+    vi.doUnmock("node:dns/promises");
   });
 });

@@ -1,6 +1,7 @@
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import type { Page } from "./schema";
+import { splitPages } from "./pages";
 
 /**
  * Fetches a public document from a link the reader pasted (a PDF, an image or a web page).
@@ -9,7 +10,7 @@ import type { Page } from "./schema";
  */
 
 export class LinkError extends Error {
-  constructor(public code: "bad_url" | "blocked_url" | "fetch_failed" | "too_big" | "unsupported", message: string) {
+  constructor(public code: "bad_url" | "blocked_url" | "blocked_by_site" | "fetch_failed" | "too_big" | "unsupported", message: string) {
     super(message);
   }
 }
@@ -64,7 +65,11 @@ export async function fetchDocument(raw: string): Promise<Fetched> {
       res = await fetch(url, {
         redirect: "manual",
         signal: AbortSignal.timeout(15_000),
-        headers: { "user-agent": "DeadEnd/1.0 (document reader)", accept: "application/pdf,text/html,image/*;q=0.9,*/*;q=0.5" },
+        headers: {
+          "user-agent": "Mozilla/5.0 (compatible; DeadEnd/1.0; +https://deadend-scholarship.vercel.app)",
+          accept: "application/pdf,text/html,image/*;q=0.9,*/*;q=0.5",
+          "accept-language": "en;q=0.9,*;q=0.5",
+        },
       });
     } catch {
       throw new LinkError("fetch_failed", "The website did not answer. Try again, or download the file and upload it.");
@@ -74,6 +79,12 @@ export async function fetchDocument(raw: string): Promise<Fetched> {
       continue;
     }
     break;
+  }
+  if (res && (res.status === 401 || res.status === 403 || res.status === 429)) {
+    throw new LinkError(
+      "blocked_by_site",
+      `The website refused automatic reading (${res.status}). Open the page, copy its text and use "Paste text", or download the file and upload it.`,
+    );
   }
   if (!res || res.status >= 300) {
     throw new LinkError("fetch_failed", `The website answered with an error (${res?.status ?? "no answer"}). The page may need a login, or the link may be wrong.`);
@@ -155,34 +166,4 @@ function decode(s: string): string {
   });
 }
 
-/** Long pages are cut at paragraph breaks into "pages" of about 3,500 characters, so quotes can name a page. */
-export function splitPages(text: string, size = 3500): Page[] {
-  const pages: Page[] = [];
-  let current = "";
-  const pieces = text.split(/\n\n/).flatMap((para) => (para.length > size ? cut(para, size) : [para]));
-  for (const para of pieces) {
-    if (current && current.length + para.length > size) {
-      pages.push({ page: pages.length + 1, text: current.trim() });
-      current = "";
-    }
-    current += (current ? "\n\n" : "") + para;
-  }
-  if (current.trim()) pages.push({ page: pages.length + 1, text: current.trim() });
-  return pages.slice(0, 40);
-}
-
-/** Cuts one very long block at line breaks, then at sentence ends, so no page grows far past the size. */
-function cut(block: string, size: number): string[] {
-  const units = block.split(/(?<=\n)|(?<=[.!?])\s+/);
-  const out: string[] = [];
-  let cur = "";
-  for (const u of units) {
-    if (cur && cur.length + u.length > size) {
-      out.push(cur.trim());
-      cur = "";
-    }
-    cur += (cur && !cur.endsWith("\n") ? " " : "") + u;
-  }
-  if (cur.trim()) out.push(cur.trim());
-  return out;
-}
+export { splitPages } from "./pages";

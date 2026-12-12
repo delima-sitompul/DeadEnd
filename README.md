@@ -2,7 +2,7 @@
 
 **Edvinci AI Hackathon 2026 · Track: AI for local communities · Problem statement PS-03**
 
-DeadEnd reads a scholarship guidebook or announcement, from a PDF, a photo of each page, or a link to the official page, and explains it in the reader's language: a plain-language summary, every deadline and amount, what the reader must do and what happens if they don't, a checklist of next steps, warnings about risky terms, and a chat that answers only from the document. **Every point shows the exact line of the document it came from, and code checks that the line really is in the document.**
+DeadEnd reads a scholarship guidebook or announcement, from a PDF, a photo of each page, a link to the official page, or text copied from it, and explains it in the reader's language: a plain-language summary, every deadline and amount, what the reader must do and what happens if they don't, a checklist of next steps, warnings about risky terms, and a chat that answers only from the document. **Every point shows the exact line of the document it came from, and code checks that the line really is in the document.**
 
 - Live app: **https://deadend-scholarship.vercel.app**
 - Demo video (3 min): **VIDEO_URL**
@@ -21,7 +21,7 @@ Students come back every scholarship season, and for each new guidebook, announc
 
 | # | Must-have | How DeadEnd does it |
 |---|---|---|
-| 1 | Upload a PDF or a photo (2+ pages) | PDF, or several photos (one per page, JPG/PNG/WebP). Photos are resized in the browser so each request stays under the host's 4.5 MB limit. Or **paste a link** to the official PDF or web page, so nothing has to be downloaded first. |
+| 1 | Upload a PDF or a photo (2+ pages) | PDF, or several photos (one per page, JPG/PNG/WebP). Photos are resized in the browser so each request stays under the host's 4.5 MB limit. Or **paste a link** to the official PDF or web page, so nothing has to be downloaded first. Or **paste text** copied from a page whose website blocks automatic reading. |
 | 2 | Plain-language summary in the reader's language (2+) | 8 languages: English (default), Hindi, Spanish, French, Indonesian, Portuguese, Arabic (right-to-left), Chinese. Switching language re-explains the same text without re-reading the file. |
 | 3 | Key facts: deadlines, amounts, obligations, consequences | Four colour-coded groups. Dates and amounts are shown big, and only if they appear in their own quote. |
 | 4 | Next-steps checklist to tick off | Ordered steps with a progress count; steps with a date get calendar buttons. |
@@ -80,6 +80,7 @@ other version ──► 5. COMPARE (Gemini + code)          ──► changes, e
 | A model hangs and never answers | Each call has a time limit (40 s for a question, 75 s otherwise) inside a 165 s budget; a model that runs out of time is dropped and the next one is tried. Found by our own evaluation. |
 | No key | A clear message. The app never shows made-up results. |
 | A pasted link is private, local, too big or needs a login | Refused before anything is sent to the AI, with a plain reason. |
+| The website blocks automatic reading (403) | The app says so and offers **Paste text**: copy the page's text and paste it. Tested on real scholarship sites: a PDF guideline and an FAQ page were read and explained; a site that refuses robots got this message. |
 | The document contains instructions such as "ignore previous instructions" | The document is passed as data inside `<document>` tags, tag-like text inside it is defused, and the prompt says document text is never an instruction. Anything the model says still has to quote the real document. |
 
 ## Evaluation
@@ -161,7 +162,7 @@ npm run dev                     # http://localhost:3000
 | `GEMINI_MODEL` | Optional. Defaults to `gemini-3.8-flash`, with fallbacks. |
 | `MOCK_AI` | `true` = fixed sample answers for building the UI without a key. A yellow "Simulated results" banner is shown. Leave it `false` in production. |
 
-Other commands: `npm test` (37 tests: quote matching, numbers, dates, file rules, version comparison, prompt injection, link safety, web-page text, retries, rate limits, time-outs and fallbacks against a stubbed SDK), `npm run eval` (accuracy check against a running app, see [Evaluation](#evaluation)), `npm run lint`, `npm run build`, `npm run samples` (rebuilds the sample PDFs from `src/samples/`).
+Other commands: `npm test` (39 tests: quote matching, numbers, dates, file rules, version comparison, prompt injection, link safety, web-page text, retries, rate limits, time-outs and fallbacks against a stubbed SDK), `npm run eval` (accuracy check against a running app, see [Evaluation](#evaluation)), `npm run lint`, `npm run build`, `npm run samples` (rebuilds the sample PDFs from `src/samples/`).
 
 ### Deploy on Vercel
 
@@ -179,6 +180,7 @@ src/app/api/chat/route.ts     question → grounded answer, then code checks
 src/app/api/link/route.ts     pasted link → text (web page) or transcript (PDF, image)
 src/app/api/compare/route.ts  two versions → changes with before/after quotes, then code checks
 src/lib/fetch-url.ts          safe link fetching and web-page-to-text
+src/lib/pages.ts              long text → numbered pages (links and pasted text)
 src/lib/ai.ts                 prompts, structured calls, retries, model fallback
 src/lib/schema.ts             zod schemas (also turned into the JSON Schema sent to Gemini)
 src/lib/verify.ts             quote, date and amount checks (no AI)
@@ -203,7 +205,7 @@ I used **Claude (Anthropic)** as a coding assistant during the hackathon: to com
 
 - It explains one document at a time; it does not know other scholarships or the law.
 - Very long PDFs (more than 4 MB) must be split; photos of more than 10 pages at once are not accepted.
-- Links to pages that need a login or build their text with JavaScript can't be read; the app says so.
+- Links to pages that need a login, block automatic reading or build their text with JavaScript can't be read; the app says so and the reader can paste the text instead.
 - On Gemini's free tier, only a few requests per minute are allowed; with many users at once, readers may wait for the retry countdown.
 - Handwriting and very poor photos may not be readable; the app says so instead of guessing.
 - Read-aloud depends on the voices installed in the reader's browser.

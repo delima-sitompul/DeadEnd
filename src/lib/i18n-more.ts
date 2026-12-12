@@ -3,6 +3,11 @@ import type { Dict } from "./i18n";
 /* Interface text in the other languages the reader can pick. English is in i18n.ts. */
 
 const id: Dict = {
+  tabText: "Tempel teks",
+  textLabel: "Teks dokumen",
+  textPlaceholder: "Buka halaman resminya, pilih semua teks (Ctrl+A), salin, lalu tempel di sini.",
+  textHint: "Pakai ini kalau situsnya menolak dibaca otomatis. Minimal beberapa kalimat.",
+  textButton: "Jelaskan teks ini",
   backToPoint: "Kembali ke poin",
   tagline: "Temukan jalan buntu di panduan beasiswa",
   exampleCaption: "Istilah berisiko",
@@ -121,6 +126,7 @@ const id: Dict = {
   langSwitching: "Menjelaskan ulang dalam bahasa baru…",
   checkedBy: "Setiap poin di bawah dicocokkan dengan kata-kata asli dokumen oleh kode, bukan hanya oleh AI.",
   errors: {
+    blocked_by_site: "Situs ini menolak dibaca otomatis. Buka halamannya, salin teksnya lalu pakai “Tempel teks”, atau unduh filenya dan unggah.",
     no_key: "AI belum disiapkan di server ini (API key tidak ada atau ditolak).",
     rate_limit: "Kuota AI gratis sedang habis. Tunggu sebentar lalu coba lagi.",
     upstream: "Layanan AI tidak menjawab. Coba lagi sebentar lagi.",
@@ -132,6 +138,11 @@ const id: Dict = {
 };
 
 const es: Dict = {
+  tabText: "Pegar texto",
+  textLabel: "Texto del documento",
+  textPlaceholder: "Abre la página oficial, selecciona todo el texto (Ctrl+A), cópialo y pégalo aquí.",
+  textHint: "Úsalo cuando un sitio web bloquea la lectura automática. Al menos unas frases.",
+  textButton: "Explicar este texto",
   backToPoint: "Volver al punto",
   tagline: "Encuentra el callejón sin salida en una guía de becas",
   exampleCaption: "Término arriesgado",
@@ -250,6 +261,7 @@ const es: Dict = {
   langSwitching: "Explicándolo de nuevo en el otro idioma…",
   checkedBy: "Cada punto de abajo se comparó por código con las palabras del documento, no solo por la IA.",
   errors: {
+    blocked_by_site: "Este sitio web bloquea la lectura automática. Abre la página, copia su texto y usa “Pegar texto”, o descarga el archivo y súbelo.",
     no_key: "La IA aún no está configurada en este servidor (falta la clave de API o fue rechazada).",
     rate_limit: "La cuota gratuita de la IA se agotó por ahora. Espera un minuto y vuelve a intentarlo.",
     upstream: "El servicio de IA no respondió. Inténtalo en un minuto.",
@@ -261,6 +273,11 @@ const es: Dict = {
 };
 
 const fr: Dict = {
+  tabText: "Coller du texte",
+  textLabel: "Texte du document",
+  textPlaceholder: "Ouvrez la page officielle, sélectionnez tout le texte (Ctrl+A), copiez-le et collez-le ici.",
+  textHint: "À utiliser quand un site bloque la lecture automatique. Au moins quelques phrases.",
+  textButton: "Expliquer ce texte",
   backToPoint: "Revenir au point",
   tagline: "Repérez l'impasse dans un guide de bourse",
   exampleCaption: "Clause risquée",
@@ -379,6 +396,7 @@ const fr: Dict = {
   langSwitching: "Nouvelle explication dans l'autre langue…",
   checkedBy: "Chaque point ci-dessous a été comparé par du code aux mots du document, pas seulement par l'IA.",
   errors: {
+    blocked_by_site: "Ce site bloque la lecture automatique. Ouvrez la page, copiez son texte et utilisez « Coller du texte », ou téléchargez le fichier et importez-le.",
     no_key: "L'IA n'est pas encore configurée sur ce serveur (clé API absente ou refusée).",
     rate_limit: "Le quota gratuit de l'IA est épuisé pour le moment. Attendez une minute et réessayez.",
     upstream: "Le service d'IA n'a pas répondu. Réessayez dans une minute.",
@@ -390,6 +408,11 @@ const fr: Dict = {
 };
 
 const pt: Dict = {
+  tabText: "Colar texto",
+  textLabel: "Texto do documento",
+  textPlaceholder: "Abra a página oficial, selecione todo o texto (Ctrl+A), copie e cole aqui.",
+  textHint: "Use quando um site bloqueia a leitura automática. Pelo menos algumas frases.",
+  textButton: "Explicar este texto",
   backToPoint: "Voltar ao ponto",
   tagline: "Encontre o beco sem saída num guia de bolsa",
   exampleCaption: "Cláusula arriscada",
@@ -508,6 +531,7 @@ const pt: Dict = {
   langSwitching: "Explicando de novo no outro idioma…",
   checkedBy: "Cada ponto abaixo foi comparado por código com as palavras do documento, não só pela IA.",
   errors: {
+    blocked_by_site: "Este site bloqueia a leitura automática. Abra a página, copie o texto e use “Colar texto”, ou baixe o arquivo e envie.",
     no_key: "A IA ainda não está configurada neste servidor (chave de API ausente ou recusada).",
     rate_limit: "A cota gratuita da IA acabou por enquanto. Espere um minuto e tente de novo.",
     upstream: "O serviço de IA não respondeu. Tente de novo em um minuto.",
@@ -519,6 +543,11 @@ const pt: Dict = {
 };
 
 const hi: Dict = {
+  tabText: "टेक्स्ट चिपकाएँ",
+  textLabel: "दस्तावेज़ का टेक्स्ट",
+  textPlaceholder: "आधिकारिक पेज खोलें, सारा टेक्स्ट चुनें (Ctrl+A), कॉपी करें और यहाँ चिपकाएँ।",
+  textHint: "जब कोई वेबसाइट अपने-आप पढ़ने से रोकती है, तब इसका उपयोग करें। कम से कम कुछ वाक्य।",
+  textButton: "यह टेक्स्ट समझाएँ",
   backToPoint: "बिंदु पर वापस जाएँ",
   tagline: "छात्रवृत्ति गाइड में छिपी रुकावट खोजें",
   exampleCaption: "जोखिम भरी शर्त",
@@ -637,6 +666,7 @@ const hi: Dict = {
   langSwitching: "नई भाषा में फिर से समझा रहे हैं…",
   checkedBy: "नीचे का हर बिंदु कोड ने दस्तावेज़ के अपने शब्दों से मिलाया है, सिर्फ़ AI ने नहीं।",
   errors: {
+    blocked_by_site: "यह वेबसाइट अपने-आप पढ़ने से रोकती है। पेज खोलें, उसका टेक्स्ट कॉपी करें और “टेक्स्ट चिपकाएँ” इस्तेमाल करें, या फ़ाइल डाउनलोड करके अपलोड करें।",
     no_key: "इस सर्वर पर AI अभी सेट नहीं है (API key नहीं है या अस्वीकार हुई)।",
     rate_limit: "मुफ़्त AI कोटा अभी खत्म है। एक मिनट रुककर फिर कोशिश करें।",
     upstream: "AI सेवा ने जवाब नहीं दिया। एक मिनट में फिर कोशिश करें।",
@@ -648,6 +678,11 @@ const hi: Dict = {
 };
 
 const ar: Dict = {
+  tabText: "لصق نص",
+  textLabel: "نص المستند",
+  textPlaceholder: "افتح الصفحة الرسمية، وحدد كل النص (Ctrl+A)، وانسخه والصقه هنا.",
+  textHint: "استخدم هذا عندما يمنع موقع القراءة التلقائية. بضع جمل على الأقل.",
+  textButton: "اشرح هذا النص",
   backToPoint: "عودة إلى النقطة",
   tagline: "اكتشف الطريق المسدود في دليل المنحة",
   exampleCaption: "شرط محفوف بالمخاطر",
@@ -765,6 +800,7 @@ const ar: Dict = {
   langSwitching: "نعيد الشرح باللغة الجديدة…",
   checkedBy: "طابق الكود كل نقطة أدناه مع كلمات المستند نفسها، وليس الذكاء الاصطناعي وحده.",
   errors: {
+    blocked_by_site: "هذا الموقع يمنع القراءة التلقائية. افتح الصفحة وانسخ نصها واستخدم «لصق نص»، أو نزّل الملف وارفعه.",
     no_key: "الذكاء الاصطناعي غير مُعدّ على هذا الخادم بعد (مفتاح API مفقود أو مرفوض).",
     rate_limit: "نفدت الحصة المجانية للذكاء الاصطناعي حاليًا. انتظر دقيقة ثم حاول مرة أخرى.",
     upstream: "لم تستجب خدمة الذكاء الاصطناعي. حاول بعد دقيقة.",
@@ -776,6 +812,11 @@ const ar: Dict = {
 };
 
 const zh: Dict = {
+  tabText: "粘贴文字",
+  textLabel: "文件文字",
+  textPlaceholder: "打开官方页面，全选文字（Ctrl+A），复制后粘贴到这里。",
+  textHint: "网站阻止自动读取时使用。至少几句话。",
+  textButton: "解释这段文字",
   backToPoint: "返回该要点",
   tagline: "找出奖学金指南里的死胡同",
   exampleCaption: "风险条款",
@@ -890,6 +931,7 @@ const zh: Dict = {
   langSwitching: "正在用新语言重新解释…",
   checkedBy: "下面每一点都由代码与文件原文核对过，而不只是靠 AI。",
   errors: {
+    blocked_by_site: "此网站阻止自动读取。请打开页面，复制文字后使用“粘贴文字”，或下载文件后上传。",
     no_key: "此服务器尚未设置 AI（缺少 API 密钥或被拒绝）。",
     rate_limit: "免费 AI 额度暂时用完了。请稍等一分钟再试。",
     upstream: "AI 服务没有回应。请一分钟后再试。",
