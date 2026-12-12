@@ -78,6 +78,7 @@ other version ──► 5. COMPARE (Gemini + code)          ──► changes, e
 | The model rejects the schema, or is not available for this key | The schema moves into the instructions; then the next model is tried (`GEMINI_MODEL`, then `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`). |
 | Free quota is used up (rate limit) | The next model is tried (each has its own quota); then the browser waits for the time Gemini asks for and tries once more, showing a countdown. |
 | A model hangs and never answers | Each call has a time limit (40 s for a question, 75 s otherwise) inside a 165 s budget; a model that runs out of time is dropped and the next one is tried. Found by our own evaluation. |
+| The AI's own sentence about a change restates a date or amount wrongly (found in rehearsal: "from 28 February 2027" where the old version says 2026) | Code compares every date and large amount in the sentence with the two quotes; a sentence that doesn't match is hidden, the verified quotes stay. |
 | No key | A clear message. The app never shows made-up results. |
 | A pasted link is private, local, too big or needs a login | Refused before anything is sent to the AI, with a plain reason. |
 | The website blocks automatic reading (403) | The app says so and offers **Paste text**: copy the page's text and paste it. Tested on real scholarship sites: a PDF guideline and an FAQ page were read and explained; a site that refuses robots got this message. |
@@ -172,7 +173,7 @@ npm run dev                     # http://localhost:3000
 | `GEMINI_MODEL` | Optional. Defaults to `gemini-3.8-flash`, with fallbacks. |
 | `MOCK_AI` | `true` = fixed sample answers for building the UI without a key. A yellow "Simulated results" banner is shown. Leave it `false` in production. |
 
-Other commands: `npm test` (40 tests: quote matching, numbers, dates, file rules, version comparison, prompt injection, link safety, web-page text, retries, rate limits, time-outs and fallbacks against a stubbed SDK), `npm run eval` (accuracy check against a running app, see [Evaluation](#evaluation)), `npm run lint`, `npm run build`, `npm run samples` (rebuilds the sample PDFs from `src/samples/`).
+Other commands: `npm test` (41 tests: quote matching, numbers, dates, file rules, version comparison, prompt injection, link safety, web-page text, retries, rate limits, time-outs and fallbacks against a stubbed SDK), `npm run eval` (accuracy check against a running app, see [Evaluation](#evaluation)), `npm run lint`, `npm run build`, `npm run samples` (rebuilds the sample PDFs from `src/samples/`).
 
 ### Deploy on Vercel
 

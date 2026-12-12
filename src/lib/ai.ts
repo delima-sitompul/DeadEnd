@@ -256,7 +256,7 @@ export async function compareDocuments(oldPages: Page[], newPages: Page[], lang:
   const language = LANGUAGES[lang].promptName;
   const system = `You compare two versions of the same official document for a reader. ${READER}
 List every change in meaning: dates, amounts, conditions, duties, rights, penalties, required files, added or removed rules. Ignore changes in wording, numbering or layout that do not change meaning.
-For each change give "old_quote" copied exactly from the OLD version and "new_quote" copied exactly from the NEW version (contiguous spans in the documents' own language, 4 to 30 words), with page numbers. An added rule has no old_quote; a removed rule has no new_quote.
+For each change give "old_quote" copied exactly from the OLD version and "new_quote" copied exactly from the NEW version (contiguous spans in the documents' own language, 4 to 30 words), with page numbers. An added rule has no old_quote; a removed rule has no new_quote. In what_changed and why_it_matters, write every date and amount exactly as it appears in the quotes (a date from the older version keeps its own year); code hides any sentence whose dates or amounts are not in the quotes.
 If the documents are not written in ${language}, also give "old_quote_translation" and "new_quote_translation": faithful translations of each quote into ${language}; otherwise null.
 Write summary, topic, what_changed and why_it_matters in ${language}. Mark better_or_worse from the reader's point of view.
 Use only the two documents. ${UNTRUSTED}`;

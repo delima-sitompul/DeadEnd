@@ -245,6 +245,34 @@ export function formatKb(kb: number): string {
  * A change is shown only if its "before" quote is really in the old version and its "after" quote
  * is really in the new one (an added rule needs only "after", a removed one only "before").
  */
+const EASTERN_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
+const westernDigits = (s: string) =>
+  s.replace(EASTERN_DIGITS, (d) => String((d.charCodeAt(0) & 0xf) % 10));
+
+/** Day + year pairs written as "28 February 2027", "February 28, 2027" or "28 Februari 2027". */
+function datePairs(text: string): string[] {
+  const t = westernDigits(text);
+  const out: string[] = [];
+  for (const m of t.matchAll(/\b(\d{1,2})\.?\s+\p{L}+\.?,?\s+(\d{4})\b/gu)) out.push(`${+m[1]}/${m[2]}`);
+  for (const m of t.matchAll(/\p{L}+\.?\s+(\d{1,2}),?\s+(\d{4})\b/gu)) out.push(`${+m[1]}/${m[2]}`);
+  return out;
+}
+
+/** Large amounts (4+ digits, not a year), with separators removed. */
+function bigNumbers(text: string): string[] {
+  return (westernDigits(text).match(/\d[\d.,\u00a0 ]*\d/g) ?? [])
+    .map((n) => n.replace(/[.,\u00a0 ]/g, ""))
+    .filter((n) => n.length >= 4 && !(n.length === 4 && +n >= 1900 && +n <= 2100));
+}
+
+/** True when every date and large amount in the AI's sentence also appears in one of the quotes. */
+export function proseMatchesQuotes(prose: string, quotes: string[]): boolean {
+  if (!prose) return true;
+  const qDates = new Set(quotes.flatMap(datePairs));
+  const qNums = new Set(quotes.flatMap(bigNumbers));
+  return datePairs(prose).every((d) => qDates.has(d)) && bigNumbers(prose).every((n) => qNums.has(n));
+}
+
 export function checkCompare(raw: CompareResult, oldPages: Page[], newPages: Page[], lang: Lang): Compared {
   let dropped = 0;
   const changes: Change[] = [];
@@ -265,11 +293,13 @@ export function checkCompare(raw: CompareResult, oldPages: Page[], newPages: Pag
       dropped++; // identical text in both versions is not a change
       continue;
     }
+    // The AI's own sentences may restate dates and amounts: they must match the quotes, or they are not shown.
+    const quotes = [before?.quote, after?.quote].filter((q): q is string => !!q);
     changes.push({
       kind: c.kind,
       topic: c.topic,
-      what_changed: c.what_changed,
-      why_it_matters: c.why_it_matters,
+      what_changed: proseMatchesQuotes(c.what_changed, quotes) ? c.what_changed : "",
+      why_it_matters: proseMatchesQuotes(c.why_it_matters, quotes) ? c.why_it_matters : "",
       better_or_worse: c.better_or_worse,
       old: before?.verified ? before : null,
       new: after?.verified ? after : null,

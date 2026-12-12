@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { SAMPLE_PAGES } from "@/samples/guidebook";
 import { mockExplain } from "./mock";
 import type { ChatResult, ExplainResult } from "./schema";
-import { amountInQuote, checkChat, checkExplained, dateInQuote, locateQuote, NOT_IN_DOC } from "./verify";
+import { amountInQuote, checkChat, checkExplained, dateInQuote, locateQuote, NOT_IN_DOC, proseMatchesQuotes } from "./verify";
 
 vi.mock("@google/genai", () => ({ GoogleGenAI: class {} }));
 
@@ -245,5 +245,18 @@ describe("quote translations", () => {
     expect(a.found).toBe(true);
     expect(a.quotes[0].quote).toBe("ditutup pada tanggal 14 Februari 2027");
     expect(a.quotes[0].quote_translation).toBe("closes on 14 February 2027");
+  });
+});
+
+describe("the AI's sentences about a change", () => {
+  it("are hidden when a date or amount in them is not in the quotes", () => {
+    const oldQ = "close on 28 February 2026 at 23:59 (UTC+7).";
+    const newQ = "close on 14 February 2027 at 23:59 (UTC+7).";
+    expect(proseMatchesQuotes("The closing date moved from 28 February 2026 to 14 February 2027.", [oldQ, newQ])).toBe(true);
+    expect(proseMatchesQuotes("The closing date moved from 28 February 2027 to 14 February 2027.", [oldQ, newQ])).toBe(false);
+    expect(proseMatchesQuotes("You get two weeks less.", [oldQ, newQ])).toBe(true);
+    expect(proseMatchesQuotes("Allowance rises from IDR 1,250,000 to IDR 1,500,000.", ["IDR 1,250,000 per month", "IDR 1,500,000 per month"])).toBe(true);
+    expect(proseMatchesQuotes("Allowance rises from IDR 1,200,000 to IDR 1,500,000.", ["IDR 1,250,000 per month", "IDR 1,500,000 per month"])).toBe(false);
+    expect(proseMatchesQuotes("Tanggal tutup maju dari 28 Februari 2026 ke 14 Februari 2027.", [oldQ, newQ])).toBe(true);
   });
 });
