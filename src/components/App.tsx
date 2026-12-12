@@ -636,10 +636,10 @@ function DocFan({ t }: { t: Dict }) {
         <span className="text-sm font-bold">{t.risks}</span>
         <span className="block h-2 rounded bg-ink/20" />
         <span className="mt-2 font-doc text-[13px] leading-snug">
-          Penerima yang menolak wajib membayar ganti rugi sebesar
+          Recipients who refuse must pay compensation of
         </span>
         <span className="-mx-1 -rotate-3 self-start rounded-full border-[3px] border-risk px-2 py-1 font-doc text-base font-semibold">
-          Rp50.000.000
+          IDR 50,000,000
         </span>
         <span className="mt-auto rounded-md bg-white px-2 py-1 text-center text-xs font-bold text-risk">
           {t.exampleCaption}
