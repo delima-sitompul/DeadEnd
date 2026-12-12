@@ -6,6 +6,18 @@ import { errorText, type Dict } from "@/lib/i18n";
 import { LANGUAGES, type ChatAnswer, type Checked, type Explained, type Fact, type Lang, type Page, type Span } from "@/lib/schema";
 import DocView from "./DocView";
 
+type Tone = "plain" | "deadline" | "amount" | "obligation" | "consequence" | "step" | "risk";
+type Show = (c: Checked, tone?: Tone) => void;
+const TONE_BG: Record<Tone, string> = {
+  plain: "bg-plum",
+  deadline: "bg-tangerine",
+  amount: "bg-mint",
+  obligation: "bg-sky",
+  consequence: "bg-pink",
+  step: "bg-marker",
+  risk: "bg-pink",
+};
+
 type Props = {
   t: Dict;
   lang: Lang;
@@ -20,6 +32,7 @@ type Props = {
 
 export default function Results({ t, lang, pages, explained, switching, done, setDone, chat, setChat }: Props) {
   const [active, setActive] = useState<Span | null>(null);
+  const [tone, setTone] = useState<Tone>("plain");
   const ex = explained;
 
   const spans = useMemo(() => {
@@ -27,7 +40,11 @@ export default function Results({ t, lang, pages, explained, switching, done, se
     return all.flatMap((c) => (c?.span ? [c.span] : []));
   }, [ex, chat]);
 
-  const show = (c: Checked) => c.span && setActive({ ...c.span });
+  const show = (c: Checked, t: Tone = "plain") => {
+    if (!c.span) return;
+    setActive({ ...c.span });
+    setTone(t);
+  };
 
   const sections = [
     ["summary", t.summary],
@@ -40,8 +57,21 @@ export default function Results({ t, lang, pages, explained, switching, done, se
   return (
     <div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <aside className="order-2 lg:order-1">
-        <div className="on-dark rounded-2xl bg-plum p-5 lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)]">
-          <DocView pages={pages} spans={spans} active={active} label={t.documentText} note={t.documentNote} pageWord={t.page} />
+        <div
+          className={`rounded-2xl p-5 transition-colors duration-300 lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] ${TONE_BG[tone]} ${
+            tone === "plain" ? "on-dark" : ""
+          }`}
+        >
+          <DocView
+            pages={pages}
+            spans={spans}
+            active={active}
+            ring={tone === "risk"}
+            light={tone !== "plain"}
+            label={t.documentText}
+            note={t.documentNote}
+            pageWord={t.page}
+          />
         </div>
       </aside>
 
@@ -94,11 +124,11 @@ function H2({ id, children, extra }: { id: string; children: React.ReactNode; ex
   );
 }
 
-function QuoteButton({ c, t, onShow }: { c: Checked; t: Dict; onShow: (c: Checked) => void }) {
+function QuoteButton({ c, t, onShow }: { c: Checked; t: Dict; onShow: () => void }) {
   return (
     <button
       type="button"
-      onClick={() => onShow(c)}
+      onClick={onShow}
       title={t.showInDoc}
       className="group mt-3 block w-full rounded-md border-l-4 border-marker bg-paper/70 px-3 py-2 text-left hover:bg-marker/30"
     >
@@ -180,13 +210,13 @@ function Summary({ t, lang, ex }: { t: Dict; lang: Lang; ex: Explained }) {
 /* ---------- key facts ---------- */
 
 const GROUPS: { kind: Fact["kind"]; bg: string; key: "deadlines" | "amounts" | "obligations" | "consequences" }[] = [
-  { kind: "deadline", bg: "bg-deadline", key: "deadlines" },
-  { kind: "amount", bg: "bg-money", key: "amounts" },
-  { kind: "obligation", bg: "bg-duty", key: "obligations" },
-  { kind: "consequence", bg: "bg-cons", key: "consequences" },
+  { kind: "deadline", bg: "bg-tangerine", key: "deadlines" },
+  { kind: "amount", bg: "bg-mint", key: "amounts" },
+  { kind: "obligation", bg: "bg-sky", key: "obligations" },
+  { kind: "consequence", bg: "bg-pink", key: "consequences" },
 ];
 
-function Facts({ t, lang, ex, show }: { t: Dict; lang: Lang; ex: Explained; show: (c: Checked) => void }) {
+function Facts({ t, lang, ex, show }: { t: Dict; lang: Lang; ex: Explained; show: Show }) {
   return (
     <section aria-labelledby="facts">
       <H2 id="facts">{t.keyFacts}</H2>
@@ -196,7 +226,7 @@ function Facts({ t, lang, ex, show }: { t: Dict; lang: Lang; ex: Explained; show
           return (
             <div key={g.kind} className={`rounded-2xl ${g.bg} p-5`}>
               <h3 className="font-display text-xl font-extrabold">{t[g.key]}</h3>
-              {items.length === 0 && <p className="mt-2 text-mute">{t.noneFound}</p>}
+              {items.length === 0 && <p className="mt-2 font-semibold">{t.noneFound}</p>}
               <ul className="mt-3 space-y-3">
                 {items.map((f, i) => (
                   <li key={i} className="rounded-xl bg-white p-4">
@@ -207,7 +237,7 @@ function Facts({ t, lang, ex, show }: { t: Dict; lang: Lang; ex: Explained; show
                     )}
                     <p className="mt-1 leading-relaxed">{f.value}</p>
                     {f.date && <CalendarLinks t={t} title={`${f.label}: ${ex.doc_title}`} iso={f.date} details={f.value} />}
-                    <QuoteButton c={f} t={t} onShow={show} />
+                    <QuoteButton c={f} t={t} onShow={() => show(f, f.kind)} />
                   </li>
                 ))}
               </ul>
@@ -254,7 +284,7 @@ function Steps({
   t: Dict;
   lang: Lang;
   ex: Explained;
-  show: (c: Checked) => void;
+  show: Show;
   done: string[];
   setDone: (d: string[]) => void;
 }) {
@@ -294,7 +324,7 @@ function Steps({
                 </div>
               )}
               <div className="pl-9">
-                <QuoteButton c={s} t={t} onShow={show} />
+                <QuoteButton c={s} t={t} onShow={() => show(s, "step")} />
               </div>
             </li>
           );
@@ -306,7 +336,7 @@ function Steps({
 
 /* ---------- risky terms ---------- */
 
-function Risks({ t, ex, show }: { t: Dict; ex: Explained; show: (c: Checked) => void }) {
+function Risks({ t, ex, show }: { t: Dict; ex: Explained; show: Show }) {
   const sorted = [...ex.risks].sort((a, b) => (a.level === b.level ? 0 : a.level === "high" ? -1 : 1));
   return (
     <section aria-labelledby="risks">
@@ -324,7 +354,7 @@ function Risks({ t, ex, show }: { t: Dict; ex: Explained; show: (c: Checked) => 
             </span>
             <h3 className="mt-2 font-display text-2xl font-extrabold">{r.title}</h3>
             <p className="mt-1 text-lg leading-relaxed">{r.why}</p>
-            <QuoteButton c={r} t={t} onShow={show} />
+            <QuoteButton c={r} t={t} onShow={() => show(r, "risk")} />
           </li>
         ))}
       </ul>
@@ -347,7 +377,7 @@ function Ask({
   pages: Page[];
   chat: { q: string; a: ChatAnswer }[];
   setChat: (c: { q: string; a: ChatAnswer }[]) => void;
-  show: (c: Checked) => void;
+  show: Show;
 }) {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -381,7 +411,7 @@ function Ask({
                 {!c.a.found && <p className="mb-1 text-xs font-bold text-warn">{t.docDoesntSay}</p>}
                 <p className="leading-relaxed">{c.a.answer}</p>
                 {c.a.quotes.map((qt, j) => (
-                  <QuoteButton key={j} c={qt} t={t} onShow={show} />
+                  <QuoteButton key={j} c={qt} t={t} onShow={() => show(qt, "plain")} />
                 ))}
               </div>
             </li>

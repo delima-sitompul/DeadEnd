@@ -1,10 +1,10 @@
-# Paham: scholarship guidebooks, in plain words
+# DeadEnd: find the dead end in a scholarship guidebook
 
 **Edvinci AI Hackathon 2026 · Track: AI for local communities · Problem statement PS-03**
 
-Paham (Indonesian for "understand") reads a scholarship guidebook or announcement, from a PDF or a photo of each page, and explains it in the reader's language: a plain-language summary, every deadline and amount, what the reader must do and what happens if they don't, a checklist of next steps, warnings about risky terms, and a chat that answers only from the document. **Every point shows the exact line of the document it came from, and code checks that the line really is in the document.**
+DeadEnd reads a scholarship guidebook or announcement, from a PDF or a photo of each page, and explains it in the reader's language: a plain-language summary, every deadline and amount, what the reader must do and what happens if they don't, a checklist of next steps, warnings about risky terms, and a chat that answers only from the document. **Every point shows the exact line of the document it came from, and code checks that the line really is in the document.**
 
-- Live app: **LIVE_URL**
+- Live app: **https://paham-drab.vercel.app**
 - Demo video (3 min): **VIDEO_URL**
 - Sample document for judges: [`public/samples/panduan-beasiswa-contoh.pdf`](public/samples/panduan-beasiswa-contoh.pdf) (3 pages, made up) and a photo of its page 3: [`public/samples/foto-halaman-3.jpg`](public/samples/foto-halaman-3.jpg). In the app, **Try the sample guidebook** loads the PDF in one click.
 
@@ -19,7 +19,7 @@ Students come back every scholarship season, and for each new guidebook, announc
 
 ## What it does (the 7 must-haves)
 
-| # | Must-have | How Paham does it |
+| # | Must-have | How DeadEnd does it |
 |---|---|---|
 | 1 | Upload a PDF or a photo (2+ pages) | PDF, or several photos (one per page, JPG/PNG/WebP). Photos are resized in the browser so each request stays under the host's 4.5 MB limit. |
 | 2 | Plain-language summary in the reader's language (2+) | English and Bahasa Indonesia. Switching language re-explains the same text without re-reading the file. |
@@ -31,7 +31,7 @@ Students come back every scholarship season, and for each new guidebook, announc
 
 **Bonus:** add a deadline to Google Calendar or download an `.ics` file · read the summary aloud (Web Speech API, in the chosen language) · "Simple words" mode with very short sentences.
 
-**The memorable part:** tap any fact, step, risk or answer and the exact line lights up in the document, like a highlighter.
+**The memorable part:** tap any fact, step, risk or answer and the exact line lights up in the document; a risky term is circled in red.
 
 ## How it uses AI
 
@@ -58,7 +58,7 @@ question ───────► 4. ASK (Gemini, grounded)           ──► 
 
 ### Plan for when the AI gets it wrong
 
-| What can go wrong | What Paham does |
+| What can go wrong | What DeadEnd does |
 |---|---|
 | The model invents or paraphrases a quote | Code searches the transcript for it (exact word match, then a close match of 85%+ of the words). Not found → the item is hidden, and the page says how many were hidden. The reader always sees the document's own words, not the model's copy. |
 | The model invents a date or an amount | The date must be a real calendar date whose day and year appear in its quote; the amount's digits must appear in its quote (`Rp6.000.000` = 6000000). Otherwise the number is removed and only the quote is shown. |

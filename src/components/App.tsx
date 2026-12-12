@@ -155,11 +155,27 @@ export default function App() {
     <div className="min-h-screen">
       <header className="on-dark bg-plum text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <div className="flex items-baseline gap-3">
-            <span className="font-display text-2xl font-extrabold tracking-tight">
-              <span className="marker px-1 text-ink">Paham</span>
-            </span>
-            <span className="hidden text-sm text-soft sm:inline">{t.tagline}</span>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div className="flex items-baseline gap-3">
+              <span className="font-display text-3xl font-extrabold tracking-tight">DeadEnd</span>
+              <span className="hidden text-sm text-soft xl:inline">{t.tagline}</span>
+            </div>
+            <ol className="flex gap-2" aria-label="Progress">
+              {t.steps.map((label, i) => {
+                const at = stage === "results" ? 2 : stage === "reading" ? 1 : 0;
+                return (
+                  <li
+                    key={label}
+                    aria-current={i === at ? "step" : undefined}
+                    className={`rounded-full px-3 py-1 text-sm font-semibold ${
+                      i === at ? "bg-marker text-ink" : i < at ? "bg-white/15 text-white" : "border border-white/30 text-soft"
+                    }`}
+                  >
+                    {i + 1}. {label}
+                  </li>
+                );
+              })}
+            </ol>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <LangSwitch lang={lang} onChange={switchLang} label={t.explainIn} disabled={switching} />
@@ -321,7 +337,7 @@ function Home({
             {t.heroTitle}
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-soft sm:mt-6 sm:text-lg">{t.heroBody}</p>
-          <ExampleLine caption={t.exampleCaption} />
+          <DocFan t={t} />
         </div>
 
         <section aria-labelledby="upload-title" className="rounded-2xl bg-white p-6 text-ink shadow-2xl sm:p-8">
@@ -430,19 +446,46 @@ function Home({
   );
 }
 
-/** A single line of a real-looking guidebook with its catch highlighted: shows what Paham does in one glance. */
-function ExampleLine({ caption }: { caption: string }) {
+/** Five coloured pages, one per thing DeadEnd pulls out; the front one shows a risky line circled in red. */
+function DocFan({ t }: { t: (typeof T)["en"] }) {
+  const cards = [
+    { label: t.deadlines, bg: "bg-tangerine", x: 0, y: 44, r: -14 },
+    { label: t.amounts, bg: "bg-mint", x: 70, y: 22, r: -7 },
+    { label: t.consequences, bg: "bg-pink", x: 300, y: 44, r: 14 },
+    { label: t.obligations, bg: "bg-sky", x: 230, y: 22, r: 7 },
+  ];
+  const lines = (
+    <>
+      <span className="block h-2 rounded bg-ink/20" />
+      <span className="block h-2 rounded bg-ink/20" />
+      <span className="block h-2 w-3/5 rounded bg-ink/20" />
+    </>
+  );
   return (
-    <figure className="mt-10 hidden max-w-xl -rotate-1 sm:block rounded-md bg-white px-6 py-5 text-ink shadow-xl">
-      <blockquote className="font-doc text-[17px] leading-8">
-        8.a Setelah lulus, penerima wajib bekerja di perusahaan mitra Yayasan selama 2 tahun.{" "}
-        <mark className="marker">Penerima yang menolak wajib membayar ganti rugi sebesar Rp50.000.000.</mark>
-      </blockquote>
-      <figcaption className="mt-3 flex items-center gap-2 font-sans text-sm font-semibold text-risk">
-        <span aria-hidden className="inline-block size-2.5 rounded-full bg-risk" />
-        {caption}
-      </figcaption>
-    </figure>
+    <div aria-hidden className="relative mt-12 hidden h-[290px] w-[460px] sm:block">
+      {cards.map((c) => (
+        <div
+          key={c.label}
+          style={{ left: c.x, top: c.y, transform: `rotate(${c.r}deg)` }}
+          className={`absolute flex h-[210px] w-[155px] flex-col gap-2.5 rounded-xl ${c.bg} p-4 text-ink shadow-[0_14px_30px_rgb(10_2_22_/_0.45)]`}
+        >
+          <span className={`text-sm font-bold ${c.r > 0 ? "text-right" : ""}`}>{c.label}</span>
+          {lines}
+        </div>
+      ))}
+      <div
+        style={{ left: 150, top: 6 }}
+        className="absolute flex h-[230px] w-[170px] flex-col gap-2.5 rounded-xl bg-marker p-4 text-ink shadow-[0_18px_36px_rgb(10_2_22_/_0.5)]"
+      >
+        <span className="text-sm font-bold">{t.risks}</span>
+        <span className="block h-2 rounded bg-ink/20" />
+        <span className="mt-2 font-doc text-[13px] leading-snug">Penerima yang menolak wajib membayar ganti rugi sebesar</span>
+        <span className="-mx-1 -rotate-3 self-start rounded-full border-[3px] border-risk px-2 py-1 font-doc text-base font-semibold">
+          Rp50.000.000
+        </span>
+        <span className="mt-auto rounded-md bg-white px-2 py-1 text-center text-xs font-bold text-risk">{t.exampleCaption}</span>
+      </div>
+    </div>
   );
 }
 

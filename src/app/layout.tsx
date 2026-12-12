@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Paham: scholarship guidebooks in plain words",
+  title: "DeadEnd: find the dead end in a scholarship guidebook",
   description:
     "Upload a scholarship guidebook and get a plain-language summary, deadlines, a checklist, risky-term warnings and answers that quote the document.",
 };

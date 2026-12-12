@@ -84,9 +84,9 @@ export function downloadIcs(title: string, iso: string, details: string) {
   const ics = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Paham//EN",
+    "PRODID:-//DeadEnd//EN",
     "BEGIN:VEVENT",
-    `UID:${crypto.randomUUID()}@paham`,
+    `UID:${crypto.randomUUID()}@deadend`,
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${ymd(iso)}`,
     `DTEND;VALUE=DATE:${ymd(nextDay(iso))}`,

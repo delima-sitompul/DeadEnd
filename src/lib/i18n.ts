@@ -1,11 +1,11 @@
 import type { Lang } from "./schema";
 
 const en = {
-  tagline: "Scholarship guidebooks, in plain words",
-  exampleCaption: "Rp50,000,000 if you say no to 2 years of required work",
-  heroTitle: "Read the fine print before it reads you.",
+  tagline: "Find the dead end in a scholarship guidebook",
+  exampleCaption: "Risky term",
+  heroTitle: "Find the dead end before you sign.",
   heroBody:
-    "Upload a scholarship guidebook or announcement. Paham explains it in plain words, pulls out every deadline and amount, gives you a checklist, and warns you about risky terms. Every point shows the exact line it came from.",
+    "Upload a scholarship guidebook or announcement. DeadEnd explains it in plain words, pulls out every deadline and amount, gives you a checklist, and warns you about risky terms. Every point shows the exact line it came from.",
   uploadTitle: "Your document",
   uploadHint: "A PDF, or a photo of each page (JPG or PNG). At least 2 pages works best.",
   choose: "Choose files",
@@ -17,9 +17,10 @@ const en = {
   sampleNote: "A made-up, 3-page scholarship guidebook",
   explainIn: "Explain it in",
   privacy:
-    "Use made-up or sample documents only. Files are sent to Google's Gemini AI to be read, and on the free tier Google may use them to improve its products. Paham's server keeps nothing.",
+    "Use made-up or sample documents only. Files are sent to Google's Gemini AI to be read, and on the free tier Google may use them to improve its products. DeadEnd's server keeps nothing.",
   keep: "Keep this document on this device after I close the page",
   readingTitle: "Reading your document",
+  steps: ["Upload", "Read", "Understand"],
   stepRead: "Reading the text",
   stepExplain: "Explaining it in plain words",
   stepCheck: "Checking every point against the document",
@@ -52,7 +53,7 @@ const en = {
   send: "Ask",
   suggestions: ["When is the deadline?", "What happens if I quit university?", "Can I get a laptop allowance?"],
   notAdvice:
-    "Paham explains documents. It is not legal, financial or medical advice. Check anything important with the office that issued the document.",
+    "DeadEnd explains documents. It is not legal, financial or medical advice. Check anything important with the office that issued the document.",
   askPro: "When to ask a person",
   dropped: (n: number) =>
     `${n} point${n === 1 ? " was" : "s were"} hidden because the quote could not be found in the document.`,
@@ -84,11 +85,11 @@ const en = {
 type Dict = typeof en;
 
 const id: Dict = {
-  tagline: "Panduan beasiswa, dalam bahasa sederhana",
-  exampleCaption: "Rp50.000.000 kalau kamu menolak wajib kerja 2 tahun",
-  heroTitle: "Baca syarat kecilnya sebelum terlambat.",
+  tagline: "Temukan jalan buntu di panduan beasiswa",
+  exampleCaption: "Syarat berisiko",
+  heroTitle: "Temukan jalan buntunya sebelum tanda tangan.",
   heroBody:
-    "Unggah panduan atau pengumuman beasiswa. Paham menjelaskannya dengan bahasa sederhana, mengambil semua tenggat dan nominal uang, membuat daftar langkah, dan memperingatkan syarat yang berisiko. Setiap poin menunjukkan kalimat asli sumbernya.",
+    "Unggah panduan atau pengumuman beasiswa. DeadEnd menjelaskannya dengan bahasa sederhana, mengambil semua tenggat dan nominal uang, membuat daftar langkah, dan memperingatkan syarat yang berisiko. Setiap poin menunjukkan kalimat asli sumbernya.",
   uploadTitle: "Dokumenmu",
   uploadHint: "PDF, atau foto tiap halaman (JPG atau PNG). Paling baik minimal 2 halaman.",
   choose: "Pilih file",
@@ -100,9 +101,10 @@ const id: Dict = {
   sampleNote: "Panduan beasiswa fiktif, 3 halaman",
   explainIn: "Jelaskan dalam",
   privacy:
-    "Pakai dokumen contoh atau buatan saja. File dikirim ke AI Gemini milik Google untuk dibaca, dan di paket gratis Google bisa memakainya untuk mengembangkan produknya. Server Paham tidak menyimpan apa pun.",
+    "Pakai dokumen contoh atau buatan saja. File dikirim ke AI Gemini milik Google untuk dibaca, dan di paket gratis Google bisa memakainya untuk mengembangkan produknya. Server DeadEnd tidak menyimpan apa pun.",
   keep: "Simpan dokumen ini di perangkat ini setelah halaman ditutup",
   readingTitle: "Membaca dokumenmu",
+  steps: ["Unggah", "Baca", "Pahami"],
   stepRead: "Membaca teks",
   stepExplain: "Menjelaskan dengan bahasa sederhana",
   stepCheck: "Mencocokkan setiap poin dengan dokumen",
@@ -135,7 +137,7 @@ const id: Dict = {
   send: "Tanya",
   suggestions: ["Kapan batas pendaftarannya?", "Apa yang terjadi kalau aku berhenti kuliah?", "Apakah ada tunjangan laptop?"],
   notAdvice:
-    "Paham menjelaskan dokumen. Ini bukan nasihat hukum, keuangan, atau medis. Pastikan hal penting langsung ke pihak yang menerbitkan dokumen.",
+    "DeadEnd menjelaskan dokumen. Ini bukan nasihat hukum, keuangan, atau medis. Pastikan hal penting langsung ke pihak yang menerbitkan dokumen.",
   askPro: "Kapan bertanya ke orang",
   dropped: (n: number) => `${n} poin disembunyikan karena kutipannya tidak ditemukan di dokumen.`,
   deleteAll: "Hapus semua",
