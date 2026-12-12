@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { RequestError, ask, downloadIcs, formatAmount, formatDate, googleCalendarUrl } from "@/lib/client";
-import type { Dict } from "@/lib/i18n";
+import { errorText, type Dict } from "@/lib/i18n";
 import { LANGUAGES, type ChatAnswer, type Checked, type Explained, type Fact, type Lang, type Page, type Span } from "@/lib/schema";
 import DocView from "./DocView";
 
@@ -363,7 +363,7 @@ function Ask({
       setChat([...chat, { q: text, a }]);
       setQ("");
     } catch (e) {
-      setErr(e instanceof RequestError ? e.message : t.errorTitle);
+      setErr(e instanceof RequestError ? errorText(e.code, e.message, t) : t.errorTitle);
     } finally {
       setBusy(false);
     }

@@ -10,7 +10,7 @@ import {
   shrinkImage,
   wipe,
 } from "@/lib/client";
-import { T } from "@/lib/i18n";
+import { T, errorText } from "@/lib/i18n";
 import { LANGUAGES, type ChatAnswer, type Explained, type Lang, type Page } from "@/lib/schema";
 import Results from "./Results";
 
@@ -252,14 +252,7 @@ export default function App() {
 }
 
 function messageFor(e: RequestError, t: (typeof T)["en"]): string {
-  switch (e.code) {
-    case "file_size":
-      return t.tooBig;
-    case "file_type":
-      return t.badType;
-    default:
-      return e.message;
-  }
+  return e.code === "unreadable" ? e.message : errorText(e.code, e.message, t);
 }
 
 function LangSwitch({

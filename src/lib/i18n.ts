@@ -70,6 +70,15 @@ const en = {
   docDoesntSay: "Not in the document",
   langSwitching: "Explaining again in the new language…",
   checkedBy: "Every point below was matched to the document's own words by code, not just by the AI.",
+  errors: {
+    no_key: "The AI is not set up on this server yet (missing or rejected API key).",
+    rate_limit: "The free AI quota is used up for the moment. Wait a minute and try again.",
+    upstream: "The AI service did not answer. Try again in a minute.",
+    bad_output: "The AI gave an answer we could not check, so nothing is shown. Try again.",
+    blocked: "The AI refused to read this file. Try another document.",
+    network: "No connection. Check your internet and try again.",
+    invalid: "Something was missing from the request. Try again.",
+  } as Record<string, string>,
 };
 
 type Dict = typeof en;
@@ -143,7 +152,23 @@ const id: Dict = {
   docDoesntSay: "Tidak ada di dokumen",
   langSwitching: "Menjelaskan ulang dalam bahasa baru…",
   checkedBy: "Setiap poin di bawah dicocokkan dengan kalimat asli dokumen oleh kode, bukan hanya oleh AI.",
+  errors: {
+    no_key: "AI belum disiapkan di server ini (API key belum diisi atau ditolak).",
+    rate_limit: "Kuota AI gratis sedang habis. Tunggu sebentar lalu coba lagi.",
+    upstream: "Layanan AI tidak menjawab. Coba lagi sebentar lagi.",
+    bad_output: "Jawaban AI tidak bisa kami cek, jadi tidak ditampilkan. Coba lagi.",
+    blocked: "AI menolak membaca file ini. Coba dokumen lain.",
+    network: "Tidak ada koneksi. Periksa internet lalu coba lagi.",
+    invalid: "Ada data yang kurang. Coba lagi.",
+  },
 };
 
 export const T: Record<Lang, Dict> = { en, id };
+
+/** Interface text for an error code from the server, falling back to the server's message. */
+export function errorText(code: string, message: string, t: Dict): string {
+  if (code === "file_size") return t.tooBig;
+  if (code === "file_type") return t.badType;
+  return t.errors[code] ?? message;
+}
 export type { Dict };
