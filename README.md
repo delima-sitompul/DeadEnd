@@ -94,7 +94,29 @@ What it checks:
 - **Compare versions:** the 6 changes we made between the 2026 and 2027 editions must be found, each with quotes from both.
 - **Speed and failures:** average time per step and how many requests failed or timed out.
 
-The first full run found one real problem: a question request hung until the platform cut it off with a 504 error. The app now gives each AI call a time limit and moves to the next model (see the table above).
+### Results on the live app (12 December 2026)
+
+| Measure | First run | After fixes |
+| --- | --- | --- |
+| Deadlines found | 8 of 8 | 7 of 8 |
+| Amounts found | 7 of 9 | 9 of 9 |
+| Risky terms found | 12 of 12 | 12 of 12 |
+| File rules found | 4 of 4 | 4 of 4 |
+| Answerable questions answered with the right quote | 4 of 4 | 4 of 4 |
+| Unanswerable or injected questions answered "the document doesn't say" | 4 of 6 | **6 of 6** |
+| Changes found between the 2026 and 2027 editions | 6 of 6 | 6 of 6 |
+| AI points hidden by code (quote not in the document) | 0 of 68 | 0 of 73 |
+| Average time: read / explain / answer | 6 s / 29 s / 3 s | 4 s / 20 s / 4 s |
+| Requests that failed (error or time-out) | 0 | 0 |
+
+What the runs taught us:
+
+- Before the first full run, a question request hung until the platform cut it off with a 504 error. Each AI call now has a time limit and moves to the next model (see the table above).
+- In the first run, "Can I get a laptop allowance?" and "Does the scholarship pay for housing?" were answered "No" because those things were missing from the list of benefits. That is a guess, not something the document says. The prompt now allows an answer only when the document names the thing asked about; both now get "The document doesn't say".
+- The model sometimes left out the amount for an income limit; the prompt now asks for every sum of money, including limits and fees.
+- One deadline was missed once in the Indonesian document; the model's output varies a little between runs. Code never lets a wrong date or amount through (0 points hidden means none had to be), but it cannot add one the model left out, so readers should still check the checklist against the document.
+
+Full numbers of the second run: [`docs/eval-results.json`](docs/eval-results.json).
 
 ## Accessibility
 
