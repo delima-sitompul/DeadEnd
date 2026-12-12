@@ -4,7 +4,7 @@ import { PagesSchema, fail, handleError, mockFlag } from "@/lib/http";
 import { isLang } from "@/lib/schema";
 import { checkChat } from "@/lib/verify";
 
-export const maxDuration = 60;
+export const maxDuration = 180;
 
 const Body = z.object({
   pages: PagesSchema,

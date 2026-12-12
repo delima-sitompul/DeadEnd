@@ -1,7 +1,7 @@
 import { readDocument } from "@/lib/ai";
 import { ACCEPTED_TYPES, MAX_UPLOAD_BYTES, fail, handleError, mockFlag } from "@/lib/http";
 
-export const maxDuration = 60;
+export const maxDuration = 180;
 
 /** Reads (transcribes) one uploaded file: a PDF, or a photo of one page. Nothing is stored. */
 export async function POST(request: Request) {
