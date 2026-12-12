@@ -172,7 +172,7 @@ npm run dev                     # http://localhost:3000
 | `GEMINI_MODEL` | Optional. Defaults to `gemini-3.8-flash`, with fallbacks. |
 | `MOCK_AI` | `true` = fixed sample answers for building the UI without a key. A yellow "Simulated results" banner is shown. Leave it `false` in production. |
 
-Other commands: `npm test` (39 tests: quote matching, numbers, dates, file rules, version comparison, prompt injection, link safety, web-page text, retries, rate limits, time-outs and fallbacks against a stubbed SDK), `npm run eval` (accuracy check against a running app, see [Evaluation](#evaluation)), `npm run lint`, `npm run build`, `npm run samples` (rebuilds the sample PDFs from `src/samples/`).
+Other commands: `npm test` (40 tests: quote matching, numbers, dates, file rules, version comparison, prompt injection, link safety, web-page text, retries, rate limits, time-outs and fallbacks against a stubbed SDK), `npm run eval` (accuracy check against a running app, see [Evaluation](#evaluation)), `npm run lint`, `npm run build`, `npm run samples` (rebuilds the sample PDFs from `src/samples/`).
 
 ### Deploy on Vercel
 

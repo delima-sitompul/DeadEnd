@@ -59,3 +59,15 @@ describe("websites that refuse automatic reading", () => {
     vi.doUnmock("node:dns/promises");
   });
 });
+
+describe("dead links", () => {
+  it("says the page was not found, with its own code", async () => {
+    vi.resetModules();
+    vi.doMock("node:dns/promises", () => ({ lookup: async () => [{ address: "93.184.216.34", family: 4 }] }));
+    vi.stubGlobal("fetch", async () => new Response("Not Found", { status: 404 }));
+    const { fetchDocument } = await import("./fetch-url");
+    await expect(fetchDocument("https://example.org/old.pdf")).rejects.toMatchObject({ code: "page_not_found" });
+    vi.unstubAllGlobals();
+    vi.doUnmock("node:dns/promises");
+  });
+});

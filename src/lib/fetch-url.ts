@@ -10,7 +10,16 @@ import { splitPages } from "./pages";
  */
 
 export class LinkError extends Error {
-  constructor(public code: "bad_url" | "blocked_url" | "blocked_by_site" | "fetch_failed" | "too_big" | "unsupported", message: string) {
+  constructor(public code:
+      | "bad_url"
+      | "blocked_url"
+      | "blocked_by_site"
+      | "site_not_found"
+      | "no_answer"
+      | "page_not_found"
+      | "fetch_failed"
+      | "too_big"
+      | "unsupported", message: string) {
     super(message);
   }
 }
@@ -50,7 +59,7 @@ export async function checkUrl(raw: string): Promise<URL> {
     throw new LinkError("blocked_url", "This link points to a private address and can't be read.");
   }
   const addresses = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(() => []);
-  if (addresses.length === 0) throw new LinkError("fetch_failed", "That website could not be found. Check the link.");
+  if (addresses.length === 0) throw new LinkError("site_not_found", "That website could not be found. Check the link.");
   if (addresses.some((a) => isPrivateAddress(a.address))) {
     throw new LinkError("blocked_url", "This link points to a private address and can't be read.");
   }
@@ -72,7 +81,7 @@ export async function fetchDocument(raw: string): Promise<Fetched> {
         },
       });
     } catch {
-      throw new LinkError("fetch_failed", "The website did not answer. Try again, or download the file and upload it.");
+      throw new LinkError("no_answer", "The website did not answer. Try again, or download the file and upload it.");
     }
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) {
       url = await checkUrl(new URL(res.headers.get("location")!, url).toString());
@@ -85,6 +94,9 @@ export async function fetchDocument(raw: string): Promise<Fetched> {
       "blocked_by_site",
       `The website refused automatic reading (${res.status}). Open the page, copy its text and use "Paste text", or download the file and upload it.`,
     );
+  }
+  if (res && (res.status === 404 || res.status === 410)) {
+    throw new LinkError("page_not_found", `The page was not found (${res.status}). The link may be old or mistyped.`);
   }
   if (!res || res.status >= 300) {
     throw new LinkError("fetch_failed", `The website answered with an error (${res?.status ?? "no answer"}). The page may need a login, or the link may be wrong.`);
