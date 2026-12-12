@@ -39,12 +39,12 @@ These documents are long, formal and often in a language the reader does not rea
 
 <table>
 <tr>
-<td align="center" width="16%"><h2>6 / 6</h2><sub>trap and prompt-injection questions answered &quot;The document doesn't say&quot;</sub></td>
-<td align="center" width="16%"><h2>0</h2><sub>made-up quotes shown: every quote is matched to the document by code</sub></td>
-<td align="center" width="16%"><h2>15</h2><sub>real scholarship links tested, from 7 countries</sub></td>
-<td align="center" width="16%"><h2>8</h2><sub>languages for the explanation and the whole interface</sub></td>
-<td align="center" width="16%"><h2>41</h2><sub>automated tests</sub></td>
-<td align="center" width="16%"><h2>0</h2><sub>axe accessibility violations (WCAG 2.1 AA)</sub></td>
+<td align="center" valign="top" width="16%"><h2>6 / 6</h2><sub>trap and prompt-injection questions answered &quot;The document doesn't say&quot;</sub></td>
+<td align="center" valign="top" width="16%"><h2>0</h2><sub>made-up quotes shown: every quote is matched to the document by code</sub></td>
+<td align="center" valign="top" width="16%"><h2>15</h2><sub>real scholarship links tested, from 7 countries</sub></td>
+<td align="center" valign="top" width="16%"><h2>8</h2><sub>languages for the explanation and the whole interface</sub></td>
+<td align="center" valign="top" width="16%"><h2>41</h2><sub>automated tests</sub></td>
+<td align="center" valign="top" width="16%"><h2>0</h2><sub>axe accessibility violations (WCAG 2.1 AA)</sub></td>
 </tr>
 </table>
 
