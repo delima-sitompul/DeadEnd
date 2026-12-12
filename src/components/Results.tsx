@@ -90,7 +90,8 @@ export default function Results({
   const [returnTo, setReturnTo] = useState<number | null>(null);
   const show = (c: Checked, t: Tone = "plain") => {
     if (!c.span) return;
-    if (window.matchMedia("(max-width: 1023px)").matches) setReturnTo(window.scrollY);
+    if (window.matchMedia("(max-width: 1023px)").matches)
+      setReturnTo(window.scrollY);
     setActive({ ...c.span });
     setTone(t);
   };
@@ -804,19 +805,21 @@ function Ask({
           {busy && <li className="text-mute">{t.thinking}</li>}
         </ol>
 
-        {chat.length === 0 && (
+        {t.suggestions.some((s) => !chat.some((c) => c.q === s)) && (
           <div className="flex flex-wrap gap-2">
-            {t.suggestions.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => send(s)}
-                disabled={busy}
-                className="min-h-10 rounded-full border border-line px-4 text-sm font-semibold hover:border-violet"
-              >
-                {s}
-              </button>
-            ))}
+            {t.suggestions
+              .filter((s) => !chat.some((c) => c.q === s))
+              .map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => send(s)}
+                  disabled={busy}
+                  className="min-h-10 rounded-full border border-line px-4 text-sm font-semibold hover:border-violet"
+                >
+                  {s}
+                </button>
+              ))}
           </div>
         )}
 
