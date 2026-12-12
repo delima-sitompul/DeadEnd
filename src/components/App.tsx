@@ -235,9 +235,11 @@ export default function App() {
               <span className="font-display text-3xl font-extrabold tracking-tight">
                 DeadEnd
               </span>
-              <span className="hidden text-sm text-soft xl:inline">
-                {t.tagline}
-              </span>
+              {stage === "home" && (
+                <span className="hidden text-sm text-soft xl:inline">
+                  {t.tagline}
+                </span>
+              )}
             </div>
             <ol className="flex gap-1.5 sm:gap-2" aria-label="Progress">
               {t.steps.map((label, i) => {
