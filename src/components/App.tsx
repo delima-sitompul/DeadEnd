@@ -1,0 +1,488 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  RequestError,
+  explain as explainApi,
+  load,
+  readFile,
+  save,
+  shrinkImage,
+  wipe,
+} from "@/lib/client";
+import { T } from "@/lib/i18n";
+import { LANGUAGES, type ChatAnswer, type Explained, type Lang, type Page } from "@/lib/schema";
+import Results from "./Results";
+
+type Stage = "home" | "reading" | "results" | "error";
+const MAX_FILES = 10;
+const MAX_BYTES = 4 * 1024 * 1024;
+const ACCEPT = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
+export const SAMPLE_URL = "/samples/panduan-beasiswa-contoh.pdf";
+
+export default function App() {
+  const [lang, setLang] = useState<Lang>("en");
+  const t = T[lang];
+  const [stage, setStage] = useState<Stage>("home");
+  const [files, setFiles] = useState<File[]>([]);
+  const [keep, setKeep] = useState(false);
+  const [step, setStep] = useState(0);
+  const [pages, setPages] = useState<Page[]>([]);
+  const [explained, setExplained] = useState<Explained | null>(null);
+  const [simulated, setSimulated] = useState(false);
+  const [done, setDone] = useState<string[]>([]);
+  const [chat, setChat] = useState<{ q: string; a: ChatAnswer }[]>([]);
+  const [error, setError] = useState<string>("");
+  const [switching, setSwitching] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [inputError, setInputError] = useState("");
+  const restored = useRef(false);
+
+  // Restore only if the reader chose to keep the document on this device.
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    const saved = load();
+    if (!saved) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from this device
+    setLang(saved.lang);
+    setPages(saved.pages);
+    setExplained(saved.explained);
+    setDone(saved.done);
+    setChat(saved.chat);
+    setSimulated(saved.simulated);
+    setKeep(true);
+    setStage("results");
+  }, []);
+
+  useEffect(() => {
+    if (!keep || !explained) return;
+    save({ pages, explained, lang: explained.lang, done, chat, simulated });
+  }, [keep, pages, explained, done, chat, simulated]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  const addFiles = (list: FileList | File[]) => {
+    const incoming = [...list];
+    setInputError("");
+    const bad = incoming.find((f) => !ACCEPT.includes(f.type));
+    if (bad) return setInputError(t.badType);
+    const tooBig = incoming.find((f) => f.type === "application/pdf" && f.size > MAX_BYTES);
+    if (tooBig) return setInputError(t.tooBig);
+    const next = [...files, ...incoming];
+    if (next.length > MAX_FILES) return setInputError(t.tooMany);
+    setFiles(next);
+  };
+
+  const run = useCallback(
+    async (list: File[], language: Lang) => {
+      const tt = T[language];
+      setStage("reading");
+      setStep(0);
+      setError("");
+      setNotice("");
+      setChat([]);
+      setDone([]);
+      try {
+        const all: Page[] = [];
+        let sim = false;
+        for (const f of list) {
+          const blob = await shrinkImage(f);
+          if (blob.size > MAX_BYTES) throw new RequestError("file_size", tt.tooBig);
+          const res = await readFile(blob, f.name, all.length + 1);
+          sim ||= !!res.simulated;
+          if (!res.readable) throw new RequestError("unreadable", `${tt.unreadable} (${res.quality_note})`);
+          all.push(...res.pages);
+        }
+        setPages(all);
+        setStep(1);
+        const ex = await explainApi(all, language);
+        setStep(2);
+        await new Promise((r) => setTimeout(r, 450));
+        setExplained(ex);
+        setSimulated(sim || !!ex.simulated);
+        setStage("results");
+        window.scrollTo({ top: 0 });
+      } catch (e) {
+        const msg = e instanceof RequestError ? messageFor(e, tt) : tt.errorTitle;
+        setError(msg);
+        setStage("error");
+      }
+    },
+    [],
+  );
+
+  const trySample = async () => {
+    const res = await fetch(SAMPLE_URL);
+    const blob = await res.blob();
+    const file = new File([blob], "panduan-beasiswa-contoh.pdf", { type: "application/pdf" });
+    setFiles([file]);
+    run([file], lang);
+  };
+
+  const switchLang = async (next: Lang) => {
+    setLang(next);
+    if (stage !== "results" || !pages.length || explained?.lang === next) return;
+    setSwitching(true);
+    try {
+      const ex = await explainApi(pages, next);
+      setExplained(ex);
+      setDone([]);
+    } catch (e) {
+      setNotice(e instanceof RequestError ? messageFor(e, T[next]) : T[next].errorTitle);
+    } finally {
+      setSwitching(false);
+    }
+  };
+
+  const deleteAll = () => {
+    window.speechSynthesis?.cancel();
+    wipe();
+    setFiles([]);
+    setPages([]);
+    setExplained(null);
+    setChat([]);
+    setDone([]);
+    setKeep(false);
+    setSimulated(false);
+    setStage("home");
+    setNotice(t.deleted);
+  };
+
+  return (
+    <div className="min-h-screen">
+      <header className="on-dark bg-plum text-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <div className="flex items-baseline gap-3">
+            <span className="font-display text-2xl font-extrabold tracking-tight">
+              <span className="marker px-1 text-ink">Paham</span>
+            </span>
+            <span className="hidden text-sm text-soft sm:inline">{t.tagline}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <LangSwitch lang={lang} onChange={switchLang} label={t.explainIn} disabled={switching} />
+            {stage === "results" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.speechSynthesis?.cancel();
+                    setStage("home");
+                    setFiles([]);
+                  }}
+                  className="min-h-11 rounded-lg border border-white/40 px-4 text-sm font-semibold hover:bg-white/10"
+                >
+                  {t.newDoc}
+                </button>
+                <button
+                  type="button"
+                  onClick={deleteAll}
+                  className="min-h-11 rounded-lg bg-white px-4 text-sm font-semibold text-risk hover:bg-cons"
+                >
+                  {t.deleteAll}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+        {simulated && stage === "results" && (
+          <div role="status" className="bg-marker px-5 py-2 text-center text-sm font-semibold text-ink">
+            {t.simulated}
+          </div>
+        )}
+      </header>
+
+      {notice && (
+        <div role="status" className="mx-auto mt-4 max-w-7xl px-5 sm:px-8">
+          <p className="rounded-lg border border-line bg-white px-4 py-3 text-sm">{notice}</p>
+        </div>
+      )}
+
+      {stage === "home" && (
+        <Home
+          t={t}
+          files={files}
+          setFiles={setFiles}
+          addFiles={addFiles}
+          inputError={inputError}
+          keep={keep}
+          setKeep={setKeep}
+          onRead={() => run(files, lang)}
+          onSample={trySample}
+        />
+      )}
+
+      {stage === "reading" && <Reading t={t} step={step} />}
+
+      {stage === "error" && (
+        <main className="mx-auto max-w-2xl px-5 py-16">
+          <div className="rounded-2xl border border-line bg-white p-8">
+            <h1 className="font-display text-3xl font-extrabold">{t.errorTitle}</h1>
+            <p role="alert" className="mt-3 text-lg leading-relaxed">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={() => setStage("home")}
+              className="mt-6 min-h-12 rounded-xl bg-violet px-6 font-semibold text-white hover:bg-violet-dark"
+            >
+              {t.tryAgain}
+            </button>
+          </div>
+        </main>
+      )}
+
+      {stage === "results" && explained && (
+        <Results
+          t={t}
+          lang={lang}
+          pages={pages}
+          explained={explained}
+          switching={switching}
+          done={done}
+          setDone={setDone}
+          chat={chat}
+          setChat={setChat}
+        />
+      )}
+    </div>
+  );
+}
+
+function messageFor(e: RequestError, t: (typeof T)["en"]): string {
+  switch (e.code) {
+    case "file_size":
+      return t.tooBig;
+    case "file_type":
+      return t.badType;
+    default:
+      return e.message;
+  }
+}
+
+function LangSwitch({
+  lang,
+  onChange,
+  label,
+  disabled,
+}: {
+  lang: Lang;
+  onChange: (l: Lang) => void;
+  label: string;
+  disabled: boolean;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex items-center gap-2">
+      <span className="text-sm text-soft">{label}</span>
+      <div className="flex rounded-lg bg-plum-2 p-1">
+        {(Object.keys(LANGUAGES) as Lang[]).map((l) => (
+          <button
+            key={l}
+            type="button"
+            role="radio"
+            aria-checked={lang === l}
+            disabled={disabled}
+            onClick={() => onChange(l)}
+            className={`min-h-9 rounded-md px-3 text-sm font-semibold transition-colors ${
+              lang === l ? "bg-marker text-ink" : "text-white hover:bg-white/10"
+            } disabled:opacity-60`}
+          >
+            {LANGUAGES[l].label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Home({
+  t,
+  files,
+  setFiles,
+  addFiles,
+  inputError,
+  keep,
+  setKeep,
+  onRead,
+  onSample,
+}: {
+  t: (typeof T)["en"];
+  files: File[];
+  setFiles: (f: File[]) => void;
+  addFiles: (f: FileList | File[]) => void;
+  inputError: string;
+  keep: boolean;
+  setKeep: (v: boolean) => void;
+  onRead: () => void;
+  onSample: () => void;
+}) {
+  const [over, setOver] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <main className="on-dark bg-plum pb-20 text-white">
+      <div className="mx-auto grid max-w-7xl gap-12 px-5 pt-10 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
+        <div className="flex flex-col justify-center">
+          <h1 className="max-w-[14ch] font-display text-4xl leading-[1.02] font-extrabold tracking-tight sm:text-6xl lg:text-7xl">
+            {t.heroTitle}
+          </h1>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-soft sm:mt-6 sm:text-lg">{t.heroBody}</p>
+          <ExampleLine caption={t.exampleCaption} />
+        </div>
+
+        <section aria-labelledby="upload-title" className="rounded-2xl bg-white p-6 text-ink shadow-2xl sm:p-8">
+          <h2 id="upload-title" className="font-display text-2xl font-extrabold">
+            {t.uploadTitle}
+          </h2>
+          <p className="mt-1 text-mute">{t.uploadHint}</p>
+
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setOver(true);
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setOver(false);
+              addFiles(e.dataTransfer.files);
+            }}
+            className={`mt-5 flex flex-col items-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors ${
+              over ? "border-violet bg-duty" : "border-line bg-paper"
+            }`}
+          >
+            <input
+              ref={input}
+              id="file"
+              type="file"
+              multiple
+              accept={ACCEPT.join(",")}
+              className="sr-only"
+              onChange={(e) => {
+                if (e.target.files) addFiles(e.target.files);
+                e.target.value = "";
+              }}
+            />
+            <label
+              htmlFor="file"
+              className="inline-flex min-h-12 cursor-pointer items-center rounded-xl border-2 border-violet bg-white px-6 font-semibold text-violet hover:bg-duty"
+            >
+              {files.length ? t.addMore : t.choose}
+            </label>
+            <span className="text-sm text-mute">{t.dropHere}</span>
+          </div>
+
+          {inputError && (
+            <p role="alert" className="mt-3 font-semibold text-risk">
+              {inputError}
+            </p>
+          )}
+
+          {files.length > 0 && (
+            <ol className="mt-4 space-y-2">
+              {files.map((f, i) => (
+                <li key={`${f.name}-${i}`} className="flex items-center justify-between gap-3 rounded-lg bg-paper px-3 py-2">
+                  <span className="min-w-0 truncate text-sm">
+                    <span className="mr-2 font-semibold text-mute">{i + 1}.</span>
+                    {f.name}
+                    <span className="ml-2 text-mute">{Math.max(1, Math.round(f.size / 1024))} KB</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setFiles(files.filter((_, j) => j !== i))}
+                    className="min-h-9 shrink-0 rounded-md px-2 text-sm font-semibold text-risk hover:bg-cons"
+                  >
+                    {t.remove}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          <label className="mt-5 flex items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={keep}
+              onChange={(e) => setKeep(e.target.checked)}
+              className="mt-0.5 size-5 accent-violet"
+            />
+            <span>{t.keep}</span>
+          </label>
+
+          <button
+            type="button"
+            disabled={!files.length}
+            onClick={onRead}
+            className="mt-5 min-h-14 w-full rounded-xl bg-violet text-lg font-semibold text-white hover:bg-violet-dark disabled:cursor-not-allowed disabled:bg-line disabled:text-mute"
+          >
+            {t.readButton}
+          </button>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
+            <button
+              type="button"
+              onClick={onSample}
+              className="min-h-11 rounded-lg px-1 font-semibold text-violet underline decoration-2 underline-offset-4 hover:text-violet-dark"
+            >
+              {t.trySample}
+            </button>
+            <span className="text-sm text-mute">{t.sampleNote}</span>
+          </div>
+
+          <p className="mt-4 rounded-lg bg-deadline px-4 py-3 text-sm leading-relaxed">{t.privacy}</p>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+/** A single line of a real-looking guidebook with its catch highlighted: shows what Paham does in one glance. */
+function ExampleLine({ caption }: { caption: string }) {
+  return (
+    <figure className="mt-10 hidden max-w-xl -rotate-1 sm:block rounded-md bg-white px-6 py-5 text-ink shadow-xl">
+      <blockquote className="font-doc text-[17px] leading-8">
+        8.a Setelah lulus, penerima wajib bekerja di perusahaan mitra Yayasan selama 2 tahun.{" "}
+        <mark className="marker">Penerima yang menolak wajib membayar ganti rugi sebesar Rp50.000.000.</mark>
+      </blockquote>
+      <figcaption className="mt-3 flex items-center gap-2 font-sans text-sm font-semibold text-risk">
+        <span aria-hidden className="inline-block size-2.5 rounded-full bg-risk" />
+        {caption}
+      </figcaption>
+    </figure>
+  );
+}
+
+function Reading({ t, step }: { t: (typeof T)["en"]; step: number }) {
+  const steps = [t.stepRead, t.stepExplain, t.stepCheck];
+  return (
+    <main className="mx-auto max-w-2xl px-5 py-16">
+      <h1 className="font-display text-4xl font-extrabold">{t.readingTitle}</h1>
+      <ol className="mt-8 space-y-3" aria-live="polite">
+        {steps.map((s, i) => (
+          <li
+            key={s}
+            className={`flex items-center justify-between gap-4 rounded-xl border px-5 py-4 text-lg ${
+              i < step ? "border-transparent bg-money" : i === step ? "border-ink bg-white" : "border-line bg-paper text-mute"
+            }`}
+          >
+            <span className="font-semibold">{s}</span>
+            <span aria-hidden className="text-sm">
+              {i < step ? "✓" : i === step ? <Dots /> : ""}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </main>
+  );
+}
+
+function Dots() {
+  return (
+    <span className="inline-flex gap-1">
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="size-2 animate-pulse rounded-full bg-violet" style={{ animationDelay: `${i * 150}ms` }} />
+      ))}
+    </span>
+  );
+}
