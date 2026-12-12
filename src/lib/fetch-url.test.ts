@@ -39,4 +39,11 @@ describe("links the reader pastes", () => {
     expect(pages.map((p) => p.page)).toEqual(pages.map((_, i) => i + 1));
     expect(pages.map((p) => p.text).join("\n\n")).toBe(text);
   });
+
+  it("cuts one huge paragraph so no page is far over the size", () => {
+    const text = "This is one sentence of a long web page. ".repeat(600).trim();
+    const pages = splitPages(text, 3500);
+    expect(pages.length).toBeGreaterThan(5);
+    expect(Math.max(...pages.map((p) => p.text.length))).toBeLessThanOrEqual(3600);
+  });
 });

@@ -137,6 +137,7 @@ export function htmlToText(html: string): { title: string; text: string } {
     text: decode(text)
       .split("\n")
       .map((l) => l.replace(/[ \t ]+/g, " ").trim())
+      .filter((l) => l !== "-" && l !== "|")
       .filter((l, i, all) => l || (all[i - 1] ?? "") !== "")
       .join("\n")
       .replace(/\n{3,}/g, "\n\n")
@@ -158,7 +159,8 @@ function decode(s: string): string {
 export function splitPages(text: string, size = 3500): Page[] {
   const pages: Page[] = [];
   let current = "";
-  for (const para of text.split(/\n\n/)) {
+  const pieces = text.split(/\n\n/).flatMap((para) => (para.length > size ? cut(para, size) : [para]));
+  for (const para of pieces) {
     if (current && current.length + para.length > size) {
       pages.push({ page: pages.length + 1, text: current.trim() });
       current = "";
@@ -167,4 +169,20 @@ export function splitPages(text: string, size = 3500): Page[] {
   }
   if (current.trim()) pages.push({ page: pages.length + 1, text: current.trim() });
   return pages.slice(0, 40);
+}
+
+/** Cuts one very long block at line breaks, then at sentence ends, so no page grows far past the size. */
+function cut(block: string, size: number): string[] {
+  const units = block.split(/(?<=\n)|(?<=[.!?])\s+/);
+  const out: string[] = [];
+  let cur = "";
+  for (const u of units) {
+    if (cur && cur.length + u.length > size) {
+      out.push(cur.trim());
+      cur = "";
+    }
+    cur += (cur && !cur.endsWith("\n") ? " " : "") + u;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
 }
