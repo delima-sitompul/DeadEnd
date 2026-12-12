@@ -1,7 +1,7 @@
 /**
  * A made-up scholarship guidebook used for the demo, the tests and the mock AI.
  * The foundation, programme, people and numbers are fictional.
- * scripts/make-samples.mjs turns these pages into public/samples/panduan-beasiswa-contoh.pdf.
+ * scripts/make-samples.mjs turns these pages into public/samples/indonesian-guidebook-sample.pdf.
  */
 export const SAMPLE_TITLE = "Panduan Beasiswa Lentera Bakti 2027 (contoh fiktif)";
 

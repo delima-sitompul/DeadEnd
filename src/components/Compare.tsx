@@ -16,7 +16,7 @@ import { isEnglishSample } from "@/samples/guidebook-en";
 
 const SAMPLE_2026 = {
   en: "/samples/scholarship-guidelines-sample-2026.pdf",
-  id: "/samples/panduan-beasiswa-contoh-2026.pdf",
+  id: "/samples/indonesian-guidebook-sample-2026.pdf",
 } as const;
 
 type Props = {

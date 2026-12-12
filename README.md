@@ -4,9 +4,9 @@
 
 DeadEnd reads a scholarship guidebook or announcement, from a PDF, a photo of each page, or a link to the official page, and explains it in the reader's language: a plain-language summary, every deadline and amount, what the reader must do and what happens if they don't, a checklist of next steps, warnings about risky terms, and a chat that answers only from the document. **Every point shows the exact line of the document it came from, and code checks that the line really is in the document.**
 
-- Live app: **https://deadend-beasiswa.vercel.app**
+- Live app: **https://deadend-scholarship.vercel.app**
 - Demo video (3 min): **VIDEO_URL**
-- Sample documents for judges (all made up): [`scholarship-guidelines-sample.pdf`](public/samples/scholarship-guidelines-sample.pdf) (3 pages, 2027 edition, English), a photo of its page 3: [`photo-page-3.jpg`](public/samples/photo-page-3.jpg), and last year's edition for **Compare versions**: [`scholarship-guidelines-sample-2026.pdf`](public/samples/scholarship-guidelines-sample-2026.pdf). The same guidebook in Indonesian shows how DeadEnd explains a document written in another language: [`panduan-beasiswa-contoh.pdf`](public/samples/panduan-beasiswa-contoh.pdf), [`panduan-beasiswa-contoh-2026.pdf`](public/samples/panduan-beasiswa-contoh-2026.pdf), [`foto-halaman-3.jpg`](public/samples/foto-halaman-3.jpg). In the app, **Try the sample guidebook** loads the English PDF in one click.
+- Sample documents for judges (all made up): [`scholarship-guidelines-sample.pdf`](public/samples/scholarship-guidelines-sample.pdf) (3 pages, 2027 edition, English), a photo of its page 3: [`photo-page-3.jpg`](public/samples/photo-page-3.jpg), and last year's edition for **Compare versions**: [`scholarship-guidelines-sample-2026.pdf`](public/samples/scholarship-guidelines-sample-2026.pdf). The same guidebook in Indonesian shows how DeadEnd explains a document written in another language: [`indonesian-guidebook-sample.pdf`](public/samples/indonesian-guidebook-sample.pdf), [`indonesian-guidebook-sample-2026.pdf`](public/samples/indonesian-guidebook-sample-2026.pdf), [`indonesian-photo-page-3.jpg`](public/samples/indonesian-photo-page-3.jpg). In the app, **Try the sample guidebook** loads the English PDF in one click.
 
 ## The problem and who it's for
 

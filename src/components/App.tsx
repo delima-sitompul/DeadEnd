@@ -28,7 +28,7 @@ const MAX_BYTES = 4 * 1024 * 1024;
 const ACCEPT = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
 export const SAMPLES = {
   en: "/samples/scholarship-guidelines-sample.pdf",
-  id: "/samples/panduan-beasiswa-contoh.pdf",
+  id: "/samples/indonesian-guidebook-sample.pdf",
 } as const;
 
 export default function App() {

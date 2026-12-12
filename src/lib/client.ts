@@ -151,7 +151,7 @@ export function formatAmount(amount: number, currency: string | null, lang: Lang
 
 /* ---------- optional storage on this device ---------- */
 
-const KEY = "paham:v1";
+const KEY = "deadend:v1";
 export type Saved = {
   pages: Page[];
   explained: Explained;

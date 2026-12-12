@@ -1,7 +1,7 @@
 /**
  * DeadEnd evaluation: runs the live app on documents whose answers are known and scores it.
  *
- *   node scripts/eval.mjs                       # against https://deadend-beasiswa.vercel.app
+ *   node scripts/eval.mjs                       # against https://deadend-scholarship.vercel.app
  *   BASE_URL=http://localhost:3000 node scripts/eval.mjs
  *
  * Plain JavaScript with fetch only, so it also runs in a browser console on the app's page:
@@ -25,7 +25,7 @@ const DOCS = [
   },
   {
     name: "Indonesian guidebook (PDF, 3 pages), explained in English",
-    file: "/samples/panduan-beasiswa-contoh.pdf",
+    file: "/samples/indonesian-guidebook-sample.pdf",
     type: "application/pdf",
     deadlines: ["2027-01-05", "2027-02-14", "2027-03-01", "2027-03-15"],
     amounts: [6000000, 1500000, 5000000, 50000000],
@@ -81,7 +81,7 @@ const json = (b) => ({ method: "POST", headers: { "content-type": "application/j
 const pct = (n, d) => (d === 0 ? null : Math.round((100 * n) / d));
 const norm = (s) => s.toLowerCase().replace(/\s+/g, " ");
 
-export async function runEval(base = "https://deadend-beasiswa.vercel.app", log = console.log) {
+export async function runEval(base = "https://deadend-scholarship.vercel.app", log = console.log) {
   const out = { base, date: new Date().toISOString(), docs: [], questions: [], compare: null };
   const enPages = {};
 
@@ -184,7 +184,7 @@ function count(qs, kind) {
 
 // Node: run and save the results
 if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("eval.mjs")) {
-  const base = process.env.BASE_URL ?? "https://deadend-beasiswa.vercel.app";
+  const base = process.env.BASE_URL ?? "https://deadend-scholarship.vercel.app";
   const result = await runEval(base);
   const { writeFileSync } = await import("node:fs");
   writeFileSync("docs/eval-results.json", JSON.stringify(result, null, 2));

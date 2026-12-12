@@ -1,7 +1,7 @@
 /**
  * Builds the demo files from src/samples/guidebook.ts:
- *   public/samples/panduan-beasiswa-contoh.pdf       (3 pages, made-up, 2027 edition)
- *   public/samples/panduan-beasiswa-contoh-2026.pdf  (last year's edition, for "compare versions")
+ *   public/samples/indonesian-guidebook-sample.pdf       (3 pages, made-up, 2027 edition)
+ *   public/samples/indonesian-guidebook-sample-2026.pdf  (last year's edition, for "compare versions")
  * Run: node scripts/make-samples.ts
  */
 import { writeFileSync } from "node:fs";
@@ -68,5 +68,5 @@ console.log("wrote " + out);
 
 await build(SAMPLE_EN_TITLE, SAMPLE_EN_PAGES, "public/samples/scholarship-guidelines-sample.pdf", "DeadEnd sample 2027 edition en");
 await build(SAMPLE_EN_2026_TITLE, SAMPLE_EN_2026_PAGES, "public/samples/scholarship-guidelines-sample-2026.pdf", "DeadEnd sample 2026 edition en");
-await build(SAMPLE_TITLE, SAMPLE_PAGES, "public/samples/panduan-beasiswa-contoh.pdf", "DeadEnd sample 2027 edition");
-await build(SAMPLE_2026_TITLE, SAMPLE_2026_PAGES, "public/samples/panduan-beasiswa-contoh-2026.pdf", "DeadEnd sample 2026 edition");
+await build(SAMPLE_TITLE, SAMPLE_PAGES, "public/samples/indonesian-guidebook-sample.pdf", "DeadEnd sample 2027 edition");
+await build(SAMPLE_2026_TITLE, SAMPLE_2026_PAGES, "public/samples/indonesian-guidebook-sample-2026.pdf", "DeadEnd sample 2026 edition");
