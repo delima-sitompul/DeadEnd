@@ -101,22 +101,32 @@ These documents are long, formal and often in a language the reader does not rea
 ## How it uses AI
 
 ```mermaid
-flowchart LR
-    PDF["PDF or photos"] --> READ["1 · READ<br/>Gemini vision + PDF"]
-    LINK["Official link"] --> FETCH["0 · FETCH<br/>code, no AI"]
-    FETCH -- "PDF / image" --> READ
-    FETCH -- "web page text" --> TX
-    TEXT["Pasted text"] --> TX
-    READ --> TX[("Transcript<br/>page by page")]
-    TX --> EXPLAIN["2 · EXPLAIN<br/>Gemini, structured output,<br/>every point with a verbatim quote"]
-    EXPLAIN --> CHECK{"3 · CHECK<br/>plain code:<br/>quote, date, amount"}
-    CHECK -- "found in the document" --> UI["Shown with<br/>✓ Found in the document"]
-    CHECK -- "not found" --> HIDE["Hidden, and counted"]
-    Q["Reader's question"] --> ASK["4 · ASK<br/>Gemini, grounded"] --> CHECK2{"quote<br/>verified?"}
-    CHECK2 -- yes --> UI
-    CHECK2 -- no --> NO["The document doesn't say"]
-    OLD["Other version"] --> COMPARE["5 · COMPARE<br/>Gemini + code"] --> CHECK
+flowchart TD
+    PDF["📄 PDF or photos"] --> READ["1 · READ<br/>Gemini vision + PDF"]
+    LINK["🔗 Official link"] --> FETCH["0 · FETCH<br/>code, no AI"]
+    TEXT["📋 Pasted text"] --> TX
+    FETCH -->|PDF or image| READ
+    FETCH -->|web page text| TX
+    READ --> TX[("Transcript, page by page")]
+    TX --> EXPLAIN["2 · EXPLAIN<br/>Gemini, structured output<br/>every point carries a verbatim quote"]
+    OLD["🗂️ Other version"] --> COMPARE["5 · COMPARE<br/>Gemini"]
+    Q["❓ Reader's question"] --> ASK["4 · ASK<br/>Gemini, grounded"]
+    EXPLAIN --> CHECK{"3 · CHECK, plain code<br/>is the quote in the document?<br/>are its date and amount in the quote?"}
+    COMPARE --> CHECK
+    ASK --> CHECK
+    CHECK -->|yes| UI["✅ Shown with 'Found in the document'"]
+    CHECK -->|no| HIDE["🚫 Hidden and counted<br/>chat: 'The document doesn't say'"]
+    classDef ai fill:#5B2BD1,stroke:#2A1245,color:#fff
+    classDef code fill:#FFD24D,stroke:#2A1245,color:#2A1245
+    classDef out fill:#77DFC0,stroke:#2A1245,color:#2A1245
+    classDef no fill:#F9BEBE,stroke:#2A1245,color:#2A1245
+    class READ,EXPLAIN,COMPARE,ASK ai
+    class FETCH,CHECK code
+    class UI out
+    class HIDE no
 ```
+
+<sub>Purple: Gemini does the work. Yellow: plain code, no AI. Nothing reaches the reader without passing the yellow check.</sub>
 
 - **Model:** Google Gemini through the `@google/genai` SDK, called only from server routes (`/api/read`, `/api/link`, `/api/explain`, `/api/chat`). The key never reaches the browser. Reading uses minimal thinking and explaining uses low thinking, to keep waits short.
 - **Structured output:** every call uses a JSON Schema generated from the same zod schemas that validate the answer (`src/lib/schema.ts`).
