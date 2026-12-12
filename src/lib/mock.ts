@@ -1,5 +1,6 @@
 import type { ChatResult, CompareResult, ExplainResult, Lang, Page, ReadResult } from "./schema";
 import { SAMPLE_2026_PAGES, SAMPLE_PAGES } from "@/samples/guidebook";
+import { EN_QUOTE_FOR, SAMPLE_EN_2026_PAGES, SAMPLE_EN_PAGES, isEnglishSample } from "@/samples/guidebook-en";
 
 /**
  * Fixed answers used only when MOCK_AI=true, so the interface can be built and tested
@@ -7,15 +8,27 @@ import { SAMPLE_2026_PAGES, SAMPLE_PAGES } from "@/samples/guidebook";
  * The quotes are written to match the sample guidebook, so code checks still run on them.
  */
 
+const hex = (t: string) => Buffer.from(t, "utf16le").swap16().toString("hex").toUpperCase();
+
+/** The sample PDFs name their edition in their metadata, so the simulated reading returns the right text. */
 export function mockRead(base64 = ""): ReadResult {
-  // the 2026 sample PDF names its edition in its metadata
-  const marker = Buffer.from("sample 2026 edition", "utf16le").swap16().toString("hex").toUpperCase();
-  const is2026 = Buffer.from(base64, "base64").toString("latin1").includes(marker);
-  return {
-    readable: true,
-    quality_note: "Simulated reading of the sample guidebook",
-    pages: is2026 ? SAMPLE_2026_PAGES : SAMPLE_PAGES,
-  };
+  const raw = Buffer.from(base64, "base64").toString("latin1");
+  const pages = raw.includes(hex("sample 2026 edition en"))
+    ? SAMPLE_EN_2026_PAGES
+    : raw.includes(hex("sample 2027 edition en"))
+      ? SAMPLE_EN_PAGES
+      : raw.includes(hex("sample 2026 edition"))
+        ? SAMPLE_2026_PAGES
+        : raw.includes(hex("sample 2027 edition"))
+          ? SAMPLE_PAGES
+          : SAMPLE_EN_PAGES;
+  return { readable: true, quality_note: "Simulated reading of the sample guidebook", pages };
+}
+
+/** The simulated answers quote the Indonesian sample; for the English sample, the same quotes in English. */
+function localize<T>(value: T, pages: Page[]): T {
+  if (!isEnglishSample(pages)) return value;
+  return JSON.parse(JSON.stringify(value), (_k, v) => (typeof v === "string" && v in EN_QUOTE_FOR ? EN_QUOTE_FOR[v] : v));
 }
 
 const F = (
@@ -174,8 +187,8 @@ const MOCK: Partial<Record<Lang, ExplainResult>> & { en: ExplainResult } = {
   },
 };
 
-export function mockExplain(lang: Lang): ExplainResult {
-  return structuredClone(MOCK[lang] ?? MOCK.en);
+export function mockExplain(lang: Lang, pages: Page[] = SAMPLE_PAGES): ExplainResult {
+  return localize(structuredClone(MOCK[lang] ?? MOCK.en), pages);
 }
 
 /** Very small keyword matcher so the simulated chat behaves sensibly in demos without a key. */
@@ -191,11 +204,15 @@ export function mockChat(question: string, lang: Lang, pages: Page[]): ChatResul
   ];
   const hit = rules.find((r) => r.words.some((w) => q.includes(w)));
   if (!hit || !pages.length) return { found: false, answer: "", quotes: [] };
-  return { found: true, answer: lang === "id" ? hit.id : hit.en, quotes: [{ quote: hit.quote, page: hit.page }] };
+  return localize({ found: true, answer: lang === "id" ? hit.id : hit.en, quotes: [{ quote: hit.quote, page: hit.page }] }, pages);
 }
 
-export function mockCompare(lang: Lang): CompareResult {
+export function mockCompare(lang: Lang, newPages: Page[] = SAMPLE_PAGES): CompareResult {
   void lang;
+  return localize(compareResult(), newPages);
+}
+
+function compareResult(): CompareResult {
   return {
     summary:
       "The 2027 edition is stricter than 2026. The deadline is two weeks earlier, quitting now costs a 10% fee within 30 days, and the work commitment doubled with a Rp50,000,000 penalty. The living allowance went up.",

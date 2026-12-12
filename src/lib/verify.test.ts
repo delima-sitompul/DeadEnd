@@ -214,3 +214,18 @@ describe("compare two versions", () => {
     expect(out.dropped).toBe(3);
   });
 });
+
+describe("English sample", () => {
+  it("the simulated answers quote the English sample correctly", async () => {
+    const { SAMPLE_EN_PAGES, SAMPLE_EN_2026_PAGES } = await import("@/samples/guidebook-en");
+    const { mockExplain, mockCompare } = await import("./mock");
+    const { checkExplained, checkCompare } = await import("./verify");
+    const ex = checkExplained(mockExplain("en", SAMPLE_EN_PAGES), SAMPLE_EN_PAGES, "en");
+    expect(ex.dropped).toBe(0);
+    expect(ex.key_facts.find((f) => f.amount === 6000000)?.quote).toContain("IDR 6,000,000");
+    expect(ex.file_rules[0]).toMatchObject({ formats: ["jpg"], max_kb: 500 });
+    const cmp = checkCompare(mockCompare("en", SAMPLE_EN_PAGES), SAMPLE_EN_2026_PAGES, SAMPLE_EN_PAGES, "en");
+    expect(cmp.dropped).toBe(0);
+    expect(cmp.changes).toHaveLength(4);
+  });
+});

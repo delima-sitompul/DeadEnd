@@ -185,7 +185,7 @@ const READER =
   "The reader is a student applying for a scholarship. They are not a lawyer, may be applying for the first time, may be reading a document that is not in their first language, and may miss deadlines or conditions hidden in formal language.";
 
 export async function explainDocument(pages: Page[], lang: Lang): Promise<ExplainResult> {
-  if (isMock()) return mockExplain(lang);
+  if (isMock()) return mockExplain(lang, pages);
   const language = LANGUAGES[lang].promptName;
   const system = `You explain official documents in plain words. ${READER}
 Write every field in ${language}, translating from the document's language where needed, except "quote", which stays in the document's own words. Use short sentences (at most 20 words) and everyday words. Keep names, amounts and dates exactly as the document gives them.
@@ -221,7 +221,7 @@ ${UNTRUSTED}`;
 
 /** Bonus: what changed between two versions of a document, every change backed by quotes from both. */
 export async function compareDocuments(oldPages: Page[], newPages: Page[], lang: Lang): Promise<CompareResult> {
-  if (isMock()) return mockCompare(lang);
+  if (isMock()) return mockCompare(lang, newPages);
   const language = LANGUAGES[lang].promptName;
   const system = `You compare two versions of the same official document for a reader. ${READER}
 List every change in meaning: dates, amounts, conditions, duties, rights, penalties, required files, added or removed rules. Ignore changes in wording, numbering or layout that do not change meaning.

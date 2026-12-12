@@ -103,7 +103,7 @@ export default function Results({
 
   return (
     <div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <aside className="order-2 lg:order-1">
+      <aside className="order-2 lg:order-1 print:hidden">
         <div
           className={`rounded-2xl p-5 transition-colors duration-300 lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] ${TONE_BG[tone]} ${
             tone === "plain" ? "on-dark" : ""
@@ -159,6 +159,7 @@ export default function Results({
 
         <nav
           aria-label="Sections"
+          data-print="hide"
           className="sticky top-0 z-10 -mx-1 mt-5 flex gap-2 overflow-x-auto bg-paper/95 px-1 py-3 backdrop-blur"
         >
           {sections.map(([id, label]) => (
@@ -264,8 +265,12 @@ function QuoteButton({
       >
         “{c.quote}”
       </span>
-      <span className="mt-1 block text-xs font-semibold text-mute group-hover:text-ink">
-        {t.pageShort} {c.page} · {t.showInDoc}
+      <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs font-semibold text-mute group-hover:text-ink">
+        <span className="text-ok" title={t.foundHint}>
+          ✓ {t.foundIn} {t.pageShort} {c.page}
+        </span>
+        <span aria-hidden>·</span>
+        <span className="print:hidden">{t.showInDoc}</span>
       </span>
     </button>
   );
@@ -306,7 +311,7 @@ function Summary({ t, lang, ex }: { t: Dict; lang: Lang; ex: Explained }) {
       <H2
         id="summary"
         extra={
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 print:hidden">
             <button
               type="button"
               aria-pressed={simple}
@@ -431,7 +436,7 @@ function CalendarLinks({
   details: string;
 }) {
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
+    <div className="mt-3 flex flex-wrap items-center gap-2 print:hidden">
       <a
         href={googleCalendarUrl(title, iso, details)}
         target="_blank"
@@ -475,9 +480,18 @@ function Steps({
       <H2
         id="steps"
         extra={
-          <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold">
-            {count} {t.of} {ex.checklist.length} {t.done}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold">
+              {count} {t.of} {ex.checklist.length} {t.done}
+            </span>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="min-h-10 rounded-lg border-2 border-ink bg-white px-3 text-sm font-semibold hover:bg-marker print:hidden"
+            >
+              {t.printChecklist}
+            </button>
+          </div>
         }
       >
         {t.checklist}
@@ -739,7 +753,7 @@ function Ask({
   };
 
   return (
-    <section aria-labelledby="ask">
+    <section aria-labelledby="ask" className="print:hidden">
       <H2 id="ask">{t.ask}</H2>
       <div className="rounded-2xl bg-white p-5">
         <ol className="space-y-5" aria-live="polite">

@@ -26,7 +26,10 @@ type Stage = "home" | "reading" | "results" | "error";
 const MAX_FILES = 10;
 const MAX_BYTES = 4 * 1024 * 1024;
 const ACCEPT = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
-export const SAMPLE_URL = "/samples/panduan-beasiswa-contoh.pdf";
+export const SAMPLES = {
+  en: "/samples/scholarship-guidelines-sample.pdf",
+  id: "/samples/panduan-beasiswa-contoh.pdf",
+} as const;
 
 export default function App() {
   const [lang, setLang] = useState<Lang>("en");
@@ -154,10 +157,10 @@ export default function App() {
     return { pages: res.pages, sim: !!res.simulated, source: res.source };
   };
 
-  const trySample = async () => {
-    const res = await fetch(SAMPLE_URL);
+  const trySample = async (which: keyof typeof SAMPLES = "en") => {
+    const res = await fetch(SAMPLES[which]);
     const blob = await res.blob();
-    const file = new File([blob], "panduan-beasiswa-contoh.pdf", {
+    const file = new File([blob], SAMPLES[which].split("/").pop()!, {
       type: "application/pdf",
     });
     setFiles([file]);
@@ -196,7 +199,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="on-dark bg-plum text-white">
+      <header className="on-dark bg-plum text-white print:hidden">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <div className="flex items-baseline gap-3">
@@ -289,7 +292,8 @@ export default function App() {
           setKeep={setKeep}
           onRead={() => run(readFiles(files), lang)}
           onLink={(url) => run(readFromLink(url), lang)}
-          onSample={trySample}
+          onSample={() => trySample("en")}
+          onForeignSample={() => trySample("id")}
         />
       )}
 
@@ -379,6 +383,7 @@ function Home({
   onRead,
   onLink,
   onSample,
+  onForeignSample,
 }: {
   t: Dict;
   files: File[];
@@ -390,6 +395,7 @@ function Home({
   onRead: () => void;
   onLink: (url: string) => void;
   onSample: () => void;
+  onForeignSample: () => void;
 }) {
   const [mode, setMode] = useState<"file" | "link">("file");
   const [url, setUrl] = useState("");
@@ -574,6 +580,13 @@ function Home({
             </button>
             <span className="text-sm text-mute">{t.sampleNote}</span>
           </div>
+          <button
+            type="button"
+            onClick={onForeignSample}
+            className="mt-1 min-h-10 rounded-lg px-1 text-sm font-semibold text-mute underline underline-offset-4 hover:text-ink"
+          >
+            {t.tryForeignSample}
+          </button>
 
           <p className="mt-4 rounded-lg bg-deadline px-4 py-3 text-sm leading-relaxed">
             {t.privacy}

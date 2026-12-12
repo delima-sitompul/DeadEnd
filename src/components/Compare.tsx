@@ -11,7 +11,12 @@ import {
 import { errorText, type Dict } from "@/lib/i18n";
 import type { Change, Checked, Compared, Lang, Page } from "@/lib/schema";
 
-export const SAMPLE_2026_URL = "/samples/panduan-beasiswa-contoh-2026.pdf";
+import { isEnglishSample } from "@/samples/guidebook-en";
+
+const SAMPLE_2026 = {
+  en: "/samples/scholarship-guidelines-sample-2026.pdf",
+  id: "/samples/panduan-beasiswa-contoh-2026.pdf",
+} as const;
 
 type Props = {
   t: Dict;
@@ -76,17 +81,20 @@ export default function Compare({ t, lang, pages, retryIn, onShow }: Props) {
   const fromSample = () =>
     run(async () => {
       setOtherIsOlder(true);
-      const blob = await fetch(SAMPLE_2026_URL).then((r) => r.blob());
-      return (await readFile(blob, "panduan-beasiswa-contoh-2026.pdf", 1))
-        .pages;
+      const url = SAMPLE_2026[isEnglishSample(pages) ? "en" : "id"];
+      const blob = await fetch(url).then((r) => r.blob());
+      return (await readFile(blob, url.split("/").pop()!, 1)).pages;
     });
 
+  const isSample =
+    isEnglishSample(pages) ||
+    pages.some((p) => p.text.includes("YAYASAN LENTERA BAKTI"));
   const urlOk = /^https?:\/\/\S+\.\S+/i.test(url.trim());
   // quotes from the version shown on the left can be highlighted there
   const shownSide: "old" | "new" = otherIsOlder ? "new" : "old";
 
   return (
-    <section aria-labelledby="compare">
+    <section aria-labelledby="compare" className="print:hidden">
       <div className="mt-12 mb-4 scroll-mt-20" id="compare">
         <h2 className="font-display text-3xl font-extrabold tracking-tight">
           {t.compareTitle}
@@ -166,14 +174,16 @@ export default function Compare({ t, lang, pages, retryIn, onShow }: Props) {
             </button>
           </form>
         </div>
-        <button
-          type="button"
-          onClick={fromSample}
-          disabled={busy}
-          className="mt-3 min-h-10 font-semibold text-violet underline decoration-2 underline-offset-4 hover:text-violet-dark disabled:text-mute"
-        >
-          {t.compareSample}
-        </button>
+        {isSample && (
+          <button
+            type="button"
+            onClick={fromSample}
+            disabled={busy}
+            className="mt-3 min-h-10 font-semibold text-violet underline decoration-2 underline-offset-4 hover:text-violet-dark disabled:text-mute"
+          >
+            {t.compareSample}
+          </button>
+        )}
 
         {busy && (
           <p

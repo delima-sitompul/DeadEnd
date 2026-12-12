@@ -7,8 +7,9 @@
 import { writeFileSync } from "node:fs";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { SAMPLE_2026_PAGES, SAMPLE_2026_TITLE, SAMPLE_PAGES, SAMPLE_TITLE } from "../src/samples/guidebook.ts";
+import { SAMPLE_EN_2026_PAGES, SAMPLE_EN_2026_TITLE, SAMPLE_EN_PAGES, SAMPLE_EN_TITLE } from "../src/samples/guidebook-en.ts";
 
-async function build(title: string, pages: { page: number; text: string }[], out: string) {
+async function build(title: string, pages: { page: number; text: string }[], out: string, subject: string) {
 const doc = await PDFDocument.create();
 doc.setTitle(title);
 doc.setAuthor("Paham demo (fictional)");
@@ -51,7 +52,7 @@ for (const p of pages) {
       y -= size === SIZE ? LEAD : size * 1.5;
     }
   });
-  page.drawText(`Halaman ${p.page} dari ${pages.length}`, {
+  page.drawText(`${title.includes("Guidelines") ? "Page" : "Halaman"} ${p.page} ${title.includes("Guidelines") ? "of" : "dari"} ${pages.length}`, {
     x: W - M - 90,
     y: 36,
     size: 9,
@@ -60,10 +61,12 @@ for (const p of pages) {
   });
 }
 
-doc.setSubject(out.includes("2026") ? "DeadEnd sample 2026 edition" : "DeadEnd sample 2027 edition");
+doc.setSubject(subject);
 writeFileSync(out, await doc.save({ useObjectStreams: false }));
 console.log("wrote " + out);
 }
 
-await build(SAMPLE_TITLE, SAMPLE_PAGES, "public/samples/panduan-beasiswa-contoh.pdf");
-await build(SAMPLE_2026_TITLE, SAMPLE_2026_PAGES, "public/samples/panduan-beasiswa-contoh-2026.pdf");
+await build(SAMPLE_EN_TITLE, SAMPLE_EN_PAGES, "public/samples/scholarship-guidelines-sample.pdf", "DeadEnd sample 2027 edition en");
+await build(SAMPLE_EN_2026_TITLE, SAMPLE_EN_2026_PAGES, "public/samples/scholarship-guidelines-sample-2026.pdf", "DeadEnd sample 2026 edition en");
+await build(SAMPLE_TITLE, SAMPLE_PAGES, "public/samples/panduan-beasiswa-contoh.pdf", "DeadEnd sample 2027 edition");
+await build(SAMPLE_2026_TITLE, SAMPLE_2026_PAGES, "public/samples/panduan-beasiswa-contoh-2026.pdf", "DeadEnd sample 2026 edition");

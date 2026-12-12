@@ -92,3 +92,19 @@ body {
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+
+/* "Save or print my checklist": the explanation, facts, steps, file rules and risks, without the controls */
+@media print {
+  body {
+    background: white;
+  }
+  [data-print="hide"],
+  input[type="file"] + label,
+  #files ~ ul li label {
+    display: none !important;
+  }
+  main section,
+  li {
+    break-inside: avoid;
+  }
+}
