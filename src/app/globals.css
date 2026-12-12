@@ -108,3 +108,11 @@ body {
     break-inside: avoid;
   }
 }
+
+/* sideways-scrolling rows (section links on phones) without a visible scrollbar */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

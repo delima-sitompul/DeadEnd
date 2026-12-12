@@ -3,6 +3,7 @@ import type { Dict } from "./i18n";
 /* Interface text in the other languages the reader can pick. English is in i18n.ts. */
 
 const id: Dict = {
+  backToPoint: "Kembali ke poin",
   tagline: "Temukan jalan buntu di panduan beasiswa",
   exampleCaption: "Istilah berisiko",
   heroTitle: "Temukan jalan buntu sebelum kamu tanda tangan.",
@@ -131,6 +132,7 @@ const id: Dict = {
 };
 
 const es: Dict = {
+  backToPoint: "Volver al punto",
   tagline: "Encuentra el callejón sin salida en una guía de becas",
   exampleCaption: "Término arriesgado",
   heroTitle: "Encuentra el callejón sin salida antes de firmar.",
@@ -259,6 +261,7 @@ const es: Dict = {
 };
 
 const fr: Dict = {
+  backToPoint: "Revenir au point",
   tagline: "Repérez l'impasse dans un guide de bourse",
   exampleCaption: "Clause risquée",
   heroTitle: "Repérez l'impasse avant de signer.",
@@ -387,6 +390,7 @@ const fr: Dict = {
 };
 
 const pt: Dict = {
+  backToPoint: "Voltar ao ponto",
   tagline: "Encontre o beco sem saída num guia de bolsa",
   exampleCaption: "Cláusula arriscada",
   heroTitle: "Encontre o beco sem saída antes de assinar.",
@@ -515,6 +519,7 @@ const pt: Dict = {
 };
 
 const hi: Dict = {
+  backToPoint: "बिंदु पर वापस जाएँ",
   tagline: "छात्रवृत्ति गाइड में छिपी रुकावट खोजें",
   exampleCaption: "जोखिम भरी शर्त",
   heroTitle: "साइन करने से पहले रुकावट खोजें।",
@@ -643,6 +648,7 @@ const hi: Dict = {
 };
 
 const ar: Dict = {
+  backToPoint: "عودة إلى النقطة",
   tagline: "اكتشف الطريق المسدود في دليل المنحة",
   exampleCaption: "شرط محفوف بالمخاطر",
   heroTitle: "اكتشف الطريق المسدود قبل أن توقّع.",
@@ -770,6 +776,7 @@ const ar: Dict = {
 };
 
 const zh: Dict = {
+  backToPoint: "返回该要点",
   tagline: "找出奖学金指南里的死胡同",
   exampleCaption: "风险条款",
   heroTitle: "签字之前，先找出死胡同。",

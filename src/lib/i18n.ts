@@ -93,6 +93,7 @@ const en = {
   translationLabel: "Translation",
   translationHint: "Translated by AI so you can read it. The original words above are the ones checked against the document.",
   printChecklist: "Save or print",
+  backToPoint: "Back to the point",
   fromDoc: "From the document",
   documentText: "Text read from your document",
   documentNote: "Tap any quote on the right to find it here.",

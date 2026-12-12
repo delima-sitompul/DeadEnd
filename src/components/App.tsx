@@ -219,7 +219,7 @@ export default function App() {
                 {t.tagline}
               </span>
             </div>
-            <ol className="flex gap-2" aria-label="Progress">
+            <ol className="flex gap-1.5 sm:gap-2" aria-label="Progress">
               {t.steps.map((label, i) => {
                 const at =
                   stage === "results" ? 2 : stage === "reading" ? 1 : 0;
@@ -227,7 +227,7 @@ export default function App() {
                   <li
                     key={label}
                     aria-current={i === at ? "step" : undefined}
-                    className={`rounded-full px-3 py-1 text-sm font-semibold ${
+                    className={`rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap sm:px-3 sm:text-sm ${
                       i === at
                         ? "bg-marker text-ink"
                         : i < at
@@ -595,7 +595,7 @@ function Home({
           <button
             type="button"
             onClick={onForeignSample}
-            className="mt-1 min-h-10 rounded-lg px-1 text-sm font-semibold text-mute underline underline-offset-4 hover:text-ink"
+            className="mt-1 min-h-10 rounded-lg px-1 text-left text-sm font-semibold text-mute underline underline-offset-4 hover:text-ink"
           >
             {t.tryForeignSample}
           </button>

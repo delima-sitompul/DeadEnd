@@ -86,8 +86,11 @@ export default function Results({
     return all.flatMap((c) => (c?.span ? [c.span] : []));
   }, [ex, chat]);
 
+  // On phones the document sits below the results; remember where the reader was so they can jump back.
+  const [returnTo, setReturnTo] = useState<number | null>(null);
   const show = (c: Checked, t: Tone = "plain") => {
     if (!c.span) return;
+    if (window.matchMedia("(max-width: 1023px)").matches) setReturnTo(window.scrollY);
     setActive({ ...c.span });
     setTone(t);
   };
@@ -103,7 +106,19 @@ export default function Results({
   ] as const;
 
   return (
-    <div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-8 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      {returnTo !== null && (
+        <button
+          type="button"
+          onClick={() => {
+            window.scrollTo({ top: returnTo, behavior: "smooth" });
+            setReturnTo(null);
+          }}
+          className="fixed right-4 bottom-4 z-30 min-h-12 rounded-full bg-plum px-5 text-sm font-semibold text-white shadow-lg lg:hidden print:hidden"
+        >
+          ↑ {t.backToPoint}
+        </button>
+      )}
       <aside className="order-2 lg:order-1 print:hidden">
         <div
           className={`rounded-2xl p-5 transition-colors duration-300 lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] ${TONE_BG[tone]} ${
@@ -161,7 +176,7 @@ export default function Results({
         <nav
           aria-label="Sections"
           data-print="hide"
-          className="sticky top-0 z-10 -mx-1 mt-5 flex gap-2 overflow-x-auto bg-paper/95 px-1 py-3 backdrop-blur"
+          className="no-scrollbar sticky top-0 z-10 -mx-1 mt-5 flex gap-2 overflow-x-auto bg-paper/95 px-1 py-3 backdrop-blur sm:flex-wrap"
         >
           {sections.map(([id, label]) => (
             <a
