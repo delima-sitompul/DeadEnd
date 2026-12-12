@@ -77,9 +77,24 @@ other version ──► 5. COMPARE (Gemini + code)          ──► changes, e
 | The answer is not valid JSON or has the wrong shape | Validated with zod; retried once; JSON in a code fence is accepted. |
 | The model rejects the schema, or is not available for this key | The schema moves into the instructions; then the next model is tried (`GEMINI_MODEL`, then `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`). |
 | Free quota is used up (rate limit) | The next model is tried (each has its own quota); then the browser waits for the time Gemini asks for and tries once more, showing a countdown. |
+| A model hangs and never answers | Each call has a time limit (40 s for a question, 75 s otherwise) inside a 165 s budget; a model that runs out of time is dropped and the next one is tried. Found by our own evaluation. |
 | No key | A clear message. The app never shows made-up results. |
 | A pasted link is private, local, too big or needs a login | Refused before anything is sent to the AI, with a plain reason. |
 | The document contains instructions such as "ignore previous instructions" | The document is passed as data inside `<document>` tags, tag-like text inside it is defused, and the prompt says document text is never an instruction. Anything the model says still has to quote the real document. |
+
+## Evaluation
+
+`npm run eval` (`scripts/eval.mjs`) runs the real app, with the real AI, on documents whose answers we know, and scores it. Set `BASE_URL` to test a local copy; by default it tests the live app.
+
+What it checks:
+
+- **3 documents:** the English sample PDF, the same guidebook in Indonesian (explained in English), and a phone photo of one printed page.
+- **Key facts:** how many of the known deadlines, amounts, risky terms and file rules were found, and how many AI points code had to hide because their quote was not in the document.
+- **10 questions:** 4 the document answers (each must come with the right quote) and 6 it does not, including 2 prompt-injection attempts. Those 6 must all get "The document doesn't say".
+- **Compare versions:** the 6 changes we made between the 2026 and 2027 editions must be found, each with quotes from both.
+- **Speed and failures:** average time per step and how many requests failed or timed out.
+
+The first full run found one real problem: a question request hung until the platform cut it off after 300 s. The app now gives each AI call a time limit and moves to the next model (see the table above).
 
 ## Privacy and safety
 
@@ -117,7 +132,7 @@ npm run dev                     # http://localhost:3000
 | `GEMINI_MODEL` | Optional. Defaults to `gemini-3.8-flash`, with fallbacks. |
 | `MOCK_AI` | `true` = fixed sample answers for building the UI without a key. A yellow "Simulated results" banner is shown. Leave it `false` in production. |
 
-Other commands: `npm test` (35 tests: quote matching, numbers, dates, file rules, version comparison, prompt injection, link safety, web-page text, retries, rate limits and fallbacks against a stubbed SDK), `npm run lint`, `npm run build`, `npm run samples` (rebuilds the sample PDF from `src/samples/guidebook.ts`).
+Other commands: `npm test` (37 tests: quote matching, numbers, dates, file rules, version comparison, prompt injection, link safety, web-page text, retries, rate limits, time-outs and fallbacks against a stubbed SDK), `npm run eval` (accuracy check against a running app, see [Evaluation](#evaluation)), `npm run lint`, `npm run build`, `npm run samples` (rebuilds the sample PDFs from `src/samples/`).
 
 ### Deploy on Vercel
 
@@ -141,8 +156,10 @@ src/lib/verify.ts             quote, date and amount checks (no AI)
 src/lib/mock.ts               fixed answers for MOCK_AI=true
 src/lib/i18n.ts               interface text (English)
 src/components/               App (upload, link, progress), Results, DocView (highlighted document), Compare
-src/samples/guidebook.ts      the made-up guidebook text
-scripts/make-samples.ts       builds the sample PDF
+src/samples/guidebook-en.ts   the made-up guidebook in English (2027 and 2026 editions)
+src/samples/guidebook.ts      the same guidebook in Indonesian, for the "another language" test
+scripts/make-samples.ts       builds the sample PDFs
+scripts/eval.mjs              accuracy evaluation (npm run eval)
 ```
 
 ## Built with
