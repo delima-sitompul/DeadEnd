@@ -94,7 +94,7 @@ What it checks:
 - **Compare versions:** the 6 changes we made between the 2026 and 2027 editions must be found, each with quotes from both.
 - **Speed and failures:** average time per step and how many requests failed or timed out.
 
-The first full run found one real problem: a question request hung until the platform cut it off after 300 s. The app now gives each AI call a time limit and moves to the next model (see the table above).
+The first full run found one real problem: a question request hung until the platform cut it off with a 504 error. The app now gives each AI call a time limit and moves to the next model (see the table above).
 
 ## Privacy and safety
 
