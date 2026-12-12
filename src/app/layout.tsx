@@ -1,10 +1,21 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
+const description =
+  "Upload a scholarship guidebook and get a plain-language summary in your language, every deadline and amount, a checklist, risky-term warnings and answers that quote the document.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://deadend-scholarship.vercel.app"),
   title: "DeadEnd: find the dead end in a scholarship guidebook",
-  description:
-    "Upload a scholarship guidebook and get a plain-language summary, deadlines, a checklist, risky-term warnings and answers that quote the document.",
+  description,
+  openGraph: {
+    title: "DeadEnd: find the dead end before you sign",
+    description,
+    url: "/",
+    siteName: "DeadEnd",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image", title: "DeadEnd: find the dead end before you sign", description },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
