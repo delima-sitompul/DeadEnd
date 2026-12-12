@@ -119,6 +119,16 @@ What the runs taught us:
 
 Full numbers of the second run: [`docs/eval-results.json`](docs/eval-results.json).
 
+### Real scholarship links (12 December 2026)
+
+We also pasted 15 links to real official scholarship pages and PDFs (Chevening, DAAD, Fulbright, LPDP, Australia Awards, Erasmus Mundus, university award pages and others; 7 countries) into the live app, explained them in 7 languages and asked two questions each.
+
+- 11 links were read directly (web pages in about 1 second, PDFs in 5 to 30 seconds) and explained; no made-up quote got through.
+- "When is the application deadline?" was answered with a quote wherever the page states one (for example 30 June 2026 for an LPDP guide, 15 January 2027 for APIA); pages that only list eligibility got "The document doesn't say" rather than a guessed date.
+- "Does this scholarship give me a free laptop?" got "The document doesn't say" on all 11.
+- 3 links were dead (404 in a normal browser too) and one government server did not answer in time; the app said so in plain words. Sites that refuse automatic reading can still be explained with **Paste text**.
+- Found and fixed: a registration period "29 May – 30 June 2026" was dated 29 May; the deadline of a period is now its last date.
+
 ## Accessibility
 
 - Checked with [axe-core](https://github.com/dequelabs/axe-core) (WCAG 2.1 A and AA rules plus best practices) on the home page and the results page, at desktop and phone width, in English and Arabic: no violations.
