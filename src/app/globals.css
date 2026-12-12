@@ -116,3 +116,8 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* in-page links land below the sticky header and section bar */
+html {
+  scroll-padding-top: calc(var(--header-h, 0px) + 4.5rem);
+}

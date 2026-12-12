@@ -54,6 +54,27 @@ export default function App() {
     document.documentElement.lang = lang;
   }, [lang]);
 
+  // The header stays at the top on tablets and larger; other sticky parts sit just below it.
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const wide = window.matchMedia("(min-width: 768px)");
+    const update = () =>
+      document.documentElement.style.setProperty(
+        "--header-h",
+        wide.matches ? `${el.offsetHeight}px` : "0px",
+      );
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    wide.addEventListener("change", update);
+    update();
+    return () => {
+      ro.disconnect();
+      wide.removeEventListener("change", update);
+    };
+  }, []);
+
   useEffect(() => {
     onRetry(setRetryIn);
     return () => onRetry(null);
@@ -81,10 +102,6 @@ export default function App() {
     if (!keep || !explained) return;
     save({ pages, explained, lang: explained.lang, done, chat, simulated });
   }, [keep, pages, explained, done, chat, simulated]);
-
-  useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
 
   const addFiles = (list: FileList | File[]) => {
     const incoming = [...list];
@@ -208,7 +225,10 @@ export default function App() {
       dir={lang === "ar" ? "rtl" : "ltr"}
       lang={lang}
     >
-      <header className="on-dark bg-plum text-white print:hidden">
+      <header
+        ref={headerRef}
+        className="on-dark z-40 bg-plum text-white shadow-[0_1px_0_rgb(255_255_255_/_0.08)] md:sticky md:top-0 print:hidden"
+      >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             <div className="flex items-baseline gap-3">
@@ -415,9 +435,9 @@ function Home({
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   return (
-    <main className="on-dark bg-plum pb-20 text-white">
-      <div className="mx-auto grid max-w-7xl gap-12 px-5 pt-10 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
-        <div className="flex flex-col justify-center">
+    <main className="on-dark overflow-x-clip bg-plum pb-20 text-white">
+      <div className="mx-auto grid max-w-7xl gap-12 px-5 pt-10 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:items-start lg:pt-16">
+        <div className="flex flex-col">
           <h1 className="max-w-[14ch] font-display text-4xl leading-[1.02] font-extrabold tracking-tight sm:text-6xl lg:text-7xl">
             {t.heroTitle}
           </h1>
@@ -456,9 +476,11 @@ function Home({
             ))}
           </div>
 
-          {mode === "link" ? (
+          {/* Both panels share one grid cell, so switching tabs never changes the card's height. */}
+          <div className="grid">
             <form
-              className="mt-5"
+              className={`mt-5 [grid-area:1/1] ${mode === "link" ? "" : "invisible"}`}
+              inert={mode !== "link"}
               onSubmit={(e) => {
                 e.preventDefault();
                 if (urlOk) onLink(url.trim());
@@ -485,8 +507,10 @@ function Home({
                 {t.linkButton}
               </button>
             </form>
-          ) : (
-            <>
+            <div
+              className={`[grid-area:1/1] ${mode === "file" ? "" : "invisible"}`}
+              inert={mode !== "file"}
+            >
               <p className="mt-4 text-mute">{t.uploadHint}</p>
 
               <div
@@ -579,8 +603,8 @@ function Home({
               >
                 {t.readButton}
               </button>
-            </>
-          )}
+            </div>
+          </div>
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
             <button

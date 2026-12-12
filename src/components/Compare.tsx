@@ -96,7 +96,7 @@ export default function Compare({ t, lang, pages, retryIn, onShow }: Props) {
 
   return (
     <section aria-labelledby="compare" className="print:hidden">
-      <div className="mt-12 mb-4 scroll-mt-20" id="compare">
+      <div className="mt-12 mb-4" id="compare">
         <h2 className="font-display text-3xl font-extrabold tracking-tight">
           {t.compareTitle}
         </h2>

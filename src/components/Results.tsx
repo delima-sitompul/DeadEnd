@@ -121,7 +121,7 @@ export default function Results({
       )}
       <aside className="order-2 lg:order-1 print:hidden">
         <div
-          className={`rounded-2xl p-5 transition-colors duration-300 lg:sticky lg:top-6 lg:h-[calc(100vh-3rem)] ${TONE_BG[tone]} ${
+          className={`rounded-2xl p-5 transition-colors duration-300 lg:sticky lg:top-[calc(var(--header-h,0px)+1.5rem)] lg:h-[calc(100vh-var(--header-h,0px)-3rem)] ${TONE_BG[tone]} ${
             tone === "plain" ? "on-dark" : ""
           }`}
         >
@@ -176,7 +176,7 @@ export default function Results({
         <nav
           aria-label="Sections"
           data-print="hide"
-          className="no-scrollbar sticky top-0 z-10 -mx-1 mt-5 flex gap-2 overflow-x-auto bg-paper/95 px-1 py-3 backdrop-blur sm:flex-wrap"
+          className="no-scrollbar sticky top-[var(--header-h,0px)] z-10 -mx-1 mt-5 flex gap-2 overflow-x-auto bg-paper/95 px-1 py-3 backdrop-blur sm:flex-wrap"
         >
           {sections.map(([id, label]) => (
             <a
@@ -248,7 +248,7 @@ function H2({
 }) {
   return (
     <div
-      className="mt-12 mb-4 flex scroll-mt-20 flex-wrap items-end justify-between gap-3"
+      className="mt-12 mb-4 flex flex-wrap items-end justify-between gap-3"
       id={id}
     >
       <h2 className="font-display text-3xl font-extrabold tracking-tight">
