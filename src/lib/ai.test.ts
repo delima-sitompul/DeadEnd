@@ -132,3 +132,32 @@ describe("structured Gemini calls", () => {
     expect(parts[0]).toHaveProperty("inlineData");
   });
 });
+
+describe("a model that hangs", () => {
+  it("is abandoned after its time limit and the next model answers", async () => {
+    calls = [];
+    replies = [];
+    vi.resetModules();
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.GEMINI_MODEL = "model-a";
+    let first = true;
+    vi.stubGlobal("fetch", async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(url), body: JSON.parse(String(init?.body ?? "{}")) });
+      if (first) {
+        first = false;
+        // never answers until aborted
+        return new Promise((_r, reject) =>
+          init?.signal?.addEventListener("abort", () => reject(Object.assign(new Error("The operation was aborted"), { name: "AbortError" }))),
+        );
+      }
+      return ok(answer)();
+    });
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const { askDocument } = await import("./ai");
+    const p = askDocument(pages, "When?", "en");
+    await vi.advanceTimersByTimeAsync(41_000);
+    await expect(p).resolves.toMatchObject({ found: true });
+    expect(calls[1].url).toContain("gemini-3.8-flash:generateContent");
+    vi.useRealTimers();
+  });
+});

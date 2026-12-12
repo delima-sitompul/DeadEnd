@@ -56,15 +56,22 @@ async function structured<T>(
   system: string,
   parts: Part[],
   thinking: "MINIMAL" | "LOW" = "LOW",
+  perCallMs = 75_000,
 ): Promise<T> {
   const json = toGeminiSchema(schema);
   let lastError: unknown = null;
   let limited: AiError | null = null;
+  // the whole call must finish inside the server's 180 s limit; a model that hangs is abandoned
+  const started = Date.now();
+  const left = () => TOTAL_BUDGET_MS - (Date.now() - started);
 
   for (const model of models()) {
+    if (left() < 8_000) break;
     let schemaInPrompt = false;
     let useThinking = true;
     for (let attempt = 0; attempt < 3; attempt++) {
+      if (left() < 8_000) break;
+      const limit = timeoutSignal(Math.min(perCallMs, left()));
       try {
         const res = await ai().models.generateContent({
           model,
@@ -77,6 +84,7 @@ async function structured<T>(
             ...(schemaInPrompt ? {} : { responseJsonSchema: json }),
             ...(useThinking ? { thinkingConfig: { thinkingLevel: thinking as ThinkingLevel } } : {}),
             temperature: 0.2,
+            abortSignal: limit.signal,
           },
         });
         const text = res.text;
@@ -96,6 +104,11 @@ async function structured<T>(
         if (e instanceof SyntaxError) {
           lastError = new AiError("bad_output", "The AI answer was not valid JSON.");
           continue;
+        }
+        if (isTimeout(e)) {
+          // this model is too slow right now: try the next one
+          lastError = new AiError("upstream", "The AI took too long to answer. Try again in a minute.");
+          break;
         }
         const status = statusOf(e);
         const msg = String((e as Error)?.message ?? "");
@@ -119,6 +132,8 @@ async function structured<T>(
         lastError = e;
         if (status === 404 || status === 400) break; // this model is not available or rejects the request: next model
         if (attempt >= 1) break;
+      } finally {
+        limit.clear();
       }
     }
   }
@@ -126,6 +141,19 @@ async function structured<T>(
   if (lastError instanceof AiError) throw lastError;
   console.error("AI call failed", String((lastError as Error)?.message ?? lastError).slice(0, 300));
   throw new AiError("upstream", "The AI service did not answer. Try again in a minute.");
+}
+
+const TOTAL_BUDGET_MS = 165_000;
+
+function timeoutSignal(ms: number) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(Object.assign(new Error("timed out"), { name: "TimeoutError" })), ms);
+  return { signal: controller.signal, clear: () => clearTimeout(timer) };
+}
+
+function isTimeout(e: unknown): boolean {
+  const name = (e as { name?: string })?.name ?? "";
+  return name === "TimeoutError" || name === "AbortError" || /aborted|timed? ?out/i.test(String((e as Error)?.message ?? ""));
 }
 
 /** Seconds to wait, from Gemini's "retry in 23.4s" or retryDelay "23s". */
@@ -216,7 +244,7 @@ ${UNTRUSTED}`;
   return structured(ChatResultSchema, system, [
     { text: documentBlock(pages) },
     { text: `<question>\n${question.slice(0, 500).replace(/<\s*\/?\s*question/gi, "‹question")}\n</question>` },
-  ]);
+  ], "LOW", 40_000);
 }
 
 /** Bonus: what changed between two versions of a document, every change backed by quotes from both. */

@@ -6,12 +6,12 @@ DeadEnd reads a scholarship guidebook or announcement, from a PDF, a photo of ea
 
 - Live app: **https://deadend-beasiswa.vercel.app**
 - Demo video (3 min): **VIDEO_URL**
-- Sample document for judges: [`public/samples/panduan-beasiswa-contoh.pdf`](public/samples/panduan-beasiswa-contoh.pdf) (3 pages, made up, 2027 edition) and a photo of its page 3: [`public/samples/foto-halaman-3.jpg`](public/samples/foto-halaman-3.jpg). In the app, **Try the sample guidebook** loads the PDF in one click. Last year's edition for **Compare versions**: [`public/samples/panduan-beasiswa-contoh-2026.pdf`](public/samples/panduan-beasiswa-contoh-2026.pdf) (one click: **Try with last year's sample**).
+- Sample documents for judges (all made up): [`scholarship-guidelines-sample.pdf`](public/samples/scholarship-guidelines-sample.pdf) (3 pages, 2027 edition, English), a photo of its page 3: [`photo-page-3.jpg`](public/samples/photo-page-3.jpg), and last year's edition for **Compare versions**: [`scholarship-guidelines-sample-2026.pdf`](public/samples/scholarship-guidelines-sample-2026.pdf). The same guidebook in Indonesian shows how DeadEnd explains a document written in another language: [`panduan-beasiswa-contoh.pdf`](public/samples/panduan-beasiswa-contoh.pdf), [`panduan-beasiswa-contoh-2026.pdf`](public/samples/panduan-beasiswa-contoh-2026.pdf), [`foto-halaman-3.jpg`](public/samples/foto-halaman-3.jpg). In the app, **Try the sample guidebook** loads the English PDF in one click.
 
 ## The problem and who it's for
 
 **Reader:** a student applying for a scholarship, often the first in their family to do so, and often reading a guidebook that is not in their first language (for example an international student, or a student applying abroad).
-**Document type:** scholarship guidebooks and announcements. The sample is an Indonesian-language guidebook, explained in English, Hindi or six other languages.
+**Document type:** scholarship guidebooks and announcements. The main sample is in English; a second sample is the same guidebook in Indonesian, to show a document explained in a language the reader understands better.
 
 These documents are long, formal and often in a language the reader does not read well. The conditions that cost students the most are rarely on page one: a document that must be legalised, a deadline at 23:59 WIB, a duty to repay everything if they leave university, a required period of work after graduating, or permission for the funder to use their photo forever. Students miss them, apply late, or sign up to terms they never noticed. Asking a lawyer is not realistic, and a general chatbot may confidently explain rules the document never says.
 
@@ -32,6 +32,8 @@ Students come back every scholarship season, and for each new guidebook, announc
 **Bonus (all four from the problem statement):** add a deadline to Google Calendar or download an `.ics` file; read the summary aloud (Web Speech API, in the chosen language); "Simple words" mode with very short sentences; **compare two versions** of a document (for example last year's guidebook against this year's): every change comes with a "before" quote from the old version and an "after" quote from the new one, both checked in code, and is marked better or worse for the reader.
 
 **Going deeper on this one document type: Check my files.** Guidebooks set rules for the files students must submit ("photo, JPG, at most 500 KB"). DeadEnd pulls those rules out, with their quote, and the student attaches the file they plan to send. Code checks the type and size in the browser and says exactly what is wrong ("This is a .png file. The document asks for JPG.", "1.8 MB, the limit is 500 KB"). Conditions software can't check, such as "legalised" or "signed on a duty stamp", are shown as **Check yourself**. The files never leave the device.
+
+**Save or print:** the explanation, deadlines, checklist, file rules and risks print cleanly (or save as PDF) to keep beside the application.
 
 **The memorable part:** tap any fact, step, risk or answer and the exact line lights up in the document; a risky term is circled in red.
 
@@ -88,11 +90,11 @@ other version ──► 5. COMPARE (Gemini + code)          ──► changes, e
 
 ## Try it as a judge
 
-1. Open the live app and click **Try the sample guidebook** (or upload `public/samples/panduan-beasiswa-contoh.pdf`).
+1. Open the live app and click **Try the sample guidebook** (or upload `public/samples/scholarship-guidelines-sample.pdf`).
 2. Read the summary in English, then pick another language (for example **Hindi**) in **Explain in** at the top.
-3. Check the deadlines (applications close 14 February 2027, 23:59 WIB) and amounts (Rp6.000.000 per semester, Rp1.500.000 per month) against the document on the left: tap any quote to highlight it.
+3. Check the deadlines (applications close 14 February 2027 at 23:59 UTC+7) and amounts (IDR 6,000,000 per semester, IDR 1,500,000 per month) against the document on the left: tap any quote to highlight it. Every quote is marked **Found in the document** because code checked it.
 4. Ask three questions, for example: "What happens if I quit university?", "Do I have to work after I graduate?", and one the document does not answer: "Can I get a laptop allowance?"
-5. Upload `public/samples/foto-halaman-3.jpg` (a photo of a printed page) and check that it still works.
+5. Upload `public/samples/photo-page-3.jpg` (a photo of a printed page) and check that it still works.
 6. In **Check my files**, attach any PNG or a large photo to the photo rule and see it flagged.
 7. In **Compare versions**, click **Try with last year's sample (2026)** and see what got worse for the student.
 8. See **Watch out**: repayment plus 10%, 2 years of required work or Rp50.000.000, use of name and photo forever, rules that can change without notice.

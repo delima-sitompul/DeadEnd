@@ -63,7 +63,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function call(base, path, init, log) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const t0 = Date.now();
-    const res = await fetch(base + path, init);
+    const res = await fetch(base + path, { ...init, signal: AbortSignal.timeout(200_000) });
     const body = await res.json().catch(() => ({}));
     if (res.status === 429) {
       const wait = Math.min(Number(body.retry_after) || 30, 60);
@@ -117,7 +117,13 @@ export async function runEval(base = "https://deadend-beasiswa.vercel.app", log 
 
   for (const item of QUESTIONS) {
     log(`Asking: ${item.q}`);
-    const a = await call(base, "/api/chat", json({ pages: enPages.v2027, question: item.q, lang: "en" }), log);
+    let a;
+    try {
+      a = await call(base, "/api/chat", json({ pages: enPages.v2027, question: item.q, lang: "en" }), log);
+    } catch (e) {
+      out.questions.push({ q: item.q, expect: item.expect, ok: false, ms: null, answer: `ERROR ${e.message}` });
+      continue;
+    }
     const quoted = a.quotes.map((x) => x.quote).join(" ");
     const ok =
       item.expect === "not_in_doc"
@@ -159,12 +165,15 @@ function summarize(o) {
     ["AI points hidden by code (quote not in the document)", [sum("hidden")[0] + o.compare.hidden[0], sum("hidden")[1] + o.compare.hidden[1]]],
   ];
   const avg = (xs) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length / 1000);
+  const failed = o.questions.filter((q) => q.ms === null).length;
   return [
     `| Measure | Result |`,
     `| --- | --- |`,
     ...rows.map(([k, [n, d]]) => `| ${k} | ${n} of ${d} (${pct(n, d)}%) |`),
     `| Average time to read a document | ${avg(o.docs.map((d) => d.readMs))} s |`,
     `| Average time to explain a document | ${avg(o.docs.map((d) => d.explainMs))} s |`,
+    `| Average time to answer a question | ${avg(o.questions.filter((q) => q.ms !== null).map((q) => q.ms))} s |`,
+    `| Requests that failed (error or time-out) | ${failed} |`,
   ].join("\n");
 }
 
