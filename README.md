@@ -6,7 +6,7 @@
 
 <p align="center">
   <b><a href="https://deadend-scholarship.vercel.app">Live app</a></b> ·
-  <b><a href="VIDEO_URL">Demo video (3 min)</a></b> ·
+  <b><a href="https://drive.google.com/file/d/1hUxPjsBPAD6gi_NS81tm75vDgC4U7b5l/view?usp=sharing">Demo video (2 min)</a></b> ·
   <b><a href="#try-it-as-a-judge">Try it as a judge</a></b> ·
   <b><a href="#how-it-uses-ai">How it uses AI</a></b> ·
   <b><a href="#evaluation">Evaluation</a></b>
