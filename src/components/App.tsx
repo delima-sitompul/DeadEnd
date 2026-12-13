@@ -81,6 +81,8 @@ export default function App() {
     return () => onRetry(null);
   }, []);
   const restored = useRef(false);
+  /** Each new document or reset bumps this, so a late answer for an older one is ignored. */
+  const job = useRef(0);
 
   // Restore only if the reader chose to keep the document on this device.
   useEffect(() => {
@@ -124,6 +126,8 @@ export default function App() {
     language: Lang,
   ) => {
     const tt = dictFor(language);
+    const id = ++job.current;
+    setSwitching(false);
     setStage("reading");
     setStep(0);
     setError("");
@@ -132,17 +136,21 @@ export default function App() {
     setDone([]);
     try {
       const { pages: all, sim, source: from } = await read();
+      if (id !== job.current) return;
       setPages(all);
       setSource(from ?? "");
       setStep(1);
       const ex = await explainApi(all, language);
+      if (id !== job.current) return;
       setStep(2);
       await new Promise((r) => setTimeout(r, 450));
+      if (id !== job.current) return;
       setExplained(ex);
       setSimulated(sim || !!ex.simulated);
       setStage("results");
       window.scrollTo({ top: 0 });
     } catch (e) {
+      if (id !== job.current) return;
       setError(e instanceof RequestError ? messageFor(e, tt) : tt.errorTitle);
       setStage("error");
     }
@@ -190,29 +198,36 @@ export default function App() {
     setLang(next);
     if (stage !== "results" || !pages.length || explained?.lang === next)
       return;
+    const id = job.current;
     setSwitching(true);
     try {
       const ex = await explainApi(pages, next);
+      if (id !== job.current) return;
       setExplained(ex);
       setDone([]);
     } catch (e) {
+      if (id !== job.current) return;
       setNotice(
         e instanceof RequestError
           ? messageFor(e, dictFor(next))
           : dictFor(next).errorTitle,
       );
     } finally {
-      setSwitching(false);
+      if (id === job.current) setSwitching(false);
     }
   };
 
   const newDoc = () => {
+    job.current++;
+    setSwitching(false);
     window.speechSynthesis?.cancel();
     setStage("home");
     setFiles([]);
   };
 
   const deleteAll = () => {
+    job.current++;
+    setSwitching(false);
     window.speechSynthesis?.cancel();
     wipe();
     setFiles([]);
